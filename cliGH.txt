@@ -39,3 +39,11 @@ Aquí tienes los comandos más útiles para empezar en el día a día:
 • Crear un repositorio nuevo: gh repo create
 • Ver y crear Issues: gh issue list / gh issue create
 • Revisar y crear Pull Requests: gh pr list / gh pr checkout [número] / gh pr create
+
+Para ver en la web una rama específica de un repositorio gh:
+En tu linea de comandos git de tu proyecto y rama actual, tipea:
+gh repo view -b nombre-rama -w
+En este caso, para librerialocal en la rama customuser:
+gh repo view -b customuser -w
+Abrirá el repositorio en dicha rama. Su url es:
+https://github.com/davidvillegasvasquez/librerialocal414/tree/customuser
