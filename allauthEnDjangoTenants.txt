@@ -1,0 +1,118 @@
+Como uso la libreria django-allauth y django rest framework con JWT en un proyecto django-tenants con usuarios completamente restringidos a su tenant o inquilino correspondiente ?
+
+Para lograr que los usuarios estén completamente aislados en su propio inquilino (tenant) usando django-tenants, django-allauth y djangorestframework-simplejwt (o dj-rest-auth), debes aislar las tablas de usuarios y tokens por esquema, y blindar los tokens JWT con el identificador del tenant para evitar ataques de salto entre inquilinos (cross-tenant access).
+Aquí tienes la arquitectura y los pasos exactos para implementarlo:
+
+1. Configuración de TENANT_APPS (Aislamiento en Base de Datos)
+
+El error más común es poner el modelo de usuario en SHARED_APPS. Si quieres que cada inquilino tenga su propia base de datos de usuarios completamente independiente (donde juan@correo.com puede existir en el Tenant A y en el Tenant B con contraseñas distintas), debes mover la autenticación a TENANT_APPS.
+En tu settings.py:
+python
+SHARED_APPS = [
+    'django_tenants',
+    'customers', # Tu app con los modelos Client (TenantMixin) y Domain (DomainMixin)
+    'django.contrib.contenttypes',
+]
+
+TENANT_APPS = [
+    'django.contrib.admin',
+    'django.contrib.auth',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.sites',
+    
+    # Tu app de usuarios personalizada
+    'users',
+    
+    # Allauth (ahora vive dentro de cada esquema de tenant)
+    'allauth',
+    'allauth.account',
+    'allauth.socialaccount',
+    
+    # DRF y JWT (si usas blacklist de tokens, también va aquí)
+    'rest_framework',
+    'rest_framework.authtoken',
+    'rest_framework_simplejwt.token_blacklist',
+    'dj_rest_auth',
+    'dj_rest_auth.registration',
+]
+
+INSTALLED_APPS = list(SHARED_APPS) + [app for app in TENANT_APPS if app not in SHARED_APPS]
+Nota: Asegurate de que django_tenants.middleware.main.TenantMainMiddleware sea el primer middleware en tu lista MIDDLEWARE.
+
+2. Blindaje de JWT contra saltos de Tenant (Crucial)
+
+Aunque las tablas estén separadas, los usuarios en distintos esquemas comparten los mismos IDs autoincrementales (user.id = 1 existe en el Tenant A y en el Tenant B).
+Si un usuario inicia sesión en https://tuapp.com, obtiene un JWT para el user_id: 1, y luego envía ese mismo token en el header hacia https://tuapp.com, SimpleJWT buscará el user_id: 1 en el esquema del Tenant B y le dará acceso a la cuenta de otra persona.
+Para evitar esto, debes inyectar el schema_name dentro del payload del JWT y validarlo en cada petición.
+
+Paso A: Personalizar el Serializador de Tokens
+
+Crea un archivo users/serializers.py para incluir el esquema actual al generar el token:
+python
+from django.db import connection
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+
+class TenantTokenObtainPairSerializer(TokenObtainPairSerializer):
+    @classmethod
+    def get_token(cls, user):
+        token = super().get_token(user)
+        # Inyectamos el esquema actual en el payload del JWT
+        token['tenant_schema'] = connection.schema_name
+        return token
+Luego, configura SIMPLE_JWT en settings.py:
+python
+SIMPLE_JWT = {
+    'TOKEN_OBTAIN_SERIALIZER': 'users.serializers.TenantTokenObtainPairSerializer',
+    # ... tus otras configuraciones de tiempo de vida del token
+}
+(Si usas dj-rest-auth, configura REST_AUTH = {'USE_JWT': True, 'JWT_AUTH_HTTPONLY': False} y asegúrate de apuntar su serializador de login/token a este).
+
+Paso B: Validar el esquema al autenticar la petición
+
+Crea un backend de autenticación personalizado en users/authentication.py que herede de JWTAuthentication y rechace el token si no pertenece al subdominio actual:
+python
+from django.db import connection
+from rest_framework_simplejwt.authentication import JWTAuthentication
+from rest_framework_simplejwt.exceptions import InvalidToken
+
+class TenantJWTAuthentication(JWTAuthentication):
+    def get_user(self, validated_token):
+        token_schema = validated_token.get('tenant_schema')
+        current_schema = connection.schema_name
+
+        # Bloqueo estricto: el token debe haber sido emitido en este mismo tenant
+        if not token_schema or token_schema != current_schema:
+            raise InvalidToken('Este token no pertenece a este inquilino.')
+
+        return super().get_user(validated_token)
+Finalmente, regístralo como la clase de autenticación por defecto en settings.py:
+python
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'users.authentication.TenantJWTAuthentication',
+    ),
+}
+
+3. Adaptar django-allauth al entorno Multi-Tenant
+
+django-allauth utiliza django.contrib.sites para construir enlaces de confirmación de correo electrónico y recuperación de contraseña. En un entorno django-tenants, cada esquema tendrá su propia tabla django_site.
+1. Crea un Site por cada Tenant: Cuando crees un nuevo inquilino (mediante una señal post_save en tu modelo Client o en tu script de creación), asegúrate de actualizar el registro Site dentro de ese esquema:python
+from django.contrib.sites.models import Site
+from django_tenants.utils import schema_context
+
+with schema_context(tenant.schema_name):
+    Site.objects.update_or_create(
+        id=1,
+        defaults={'domain': primary_domain.domain, 'name': tenant.name}
+    )
+2. Desactiva el registro en el esquema público (public): En tu archivo de rutas del esquema público (PUBLIC_SCHEMA_URLCONF), no incluyas las URLs de registro o login de dj-rest-auth / allauth. Así garantizas que nadie pueda registrarse fuera de un tenant específico.
+3. Autenticación Social (OAuth - Opcional): Si usas Google o GitHub con allauth, recuerda que las credenciales (SocialApp) ahora viven dentro de cada esquema. Si usas una sola app de Google para todos tus clientes, deberás replicar el registro SocialApp en cada nuevo esquema que crees, o bien crear un SocialAppAdapter personalizado que lea las credenciales desde settings.py (SOCIALACCOUNT_PROVIDERS) en lugar de la base de datos.
+
+Resumen del flujo resultante
+
+1. El usuario envía sus credenciales a https://tudominio.com.
+2. TenantMainMiddleware cambia la conexión de PostgreSQL al esquema cliente1.
+3. allauth y dj-rest-auth validan al usuario exclusivamente contra la tabla users_user de cliente1.
+4. TenantTokenObtainPairSerializer firma un JWT que contiene {"user_id": 1, "tenant_schema": "cliente1"}.
+5. Si el usuario intenta usar ese JWT en https://tudominio.com, TenantJWTAuthentication detecta que cliente1 != cliente2 y devuelve un error 401 Unauthorized inmediatamente.

@@ -4,8 +4,7 @@ import json
 from django.core.serializers.json import DjangoJSONEncoder
 from ninja.renderers import BaseRenderer
 
-#Si queremos ver las vocáles con tilde, en lugar de su representación en código unicode (ej: ó en lugar de \u00f3) en la respuesta json, tenemos que hacer un objeto que la renderize a lenguaje humano:
-
+#Si queremos ver las vocales con tilde, en lugar de su representación en código unicode (ej: ó en lugar de \u00f3) en la respuesta json, tenemos que hacer un objeto que la renderize a lenguaje humano:
 class RenderizadorJSONpersonalizado(BaseRenderer):
     media_type = "application/json"
     json_encoder = DjangoJSONEncoder  # <-- Define el atributo aquí
@@ -16,6 +15,8 @@ class RenderizadorJSONpersonalizado(BaseRenderer):
 apiXXX = NinjaAPI(renderer=RenderizadorJSONpersonalizado())
 
 #apiXXX = NinjaAPI()
+
+#Para ver la documentación de la api en formato openAPI con el visualizador swagger: http://127.0.0.1:8000/api-ninja/docs
 
 #http://127.0.0.1:8000/api-ninja/saludar
 @apiXXX.get("/saludar")

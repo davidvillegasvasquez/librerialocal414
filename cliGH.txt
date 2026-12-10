@@ -1,0 +1,41 @@
+Cuál es el navegador más ligero pero moderno para usar en mi pc ubuntu 18.04 con poco espacio en el disco duro ?
+
+Para una PC con Ubuntu 18.04 y poco espacio en disco, la mejor opción moderna y ligera es Falkon, seguido de cerca por Pale Moon o Min.
+
+Yo elegiría Falkon porque logra el mejor equilibrio: usa un motor moderno compatible con la web actual (QtWebEngine, basado en Chromium), bloquea anuncios de forma nativa (lo que ahorra RAM y datos) y, si lo instalas desde los repositorios tradicionales (apt), ocupa una fracción del espacio que consumiría Chrome o un paquete Snap.
+
+Recomendación clave para ahorrar disco en Ubuntu 18.04
+
+• Evita los paquetes Snap o Flatpak. Aunque es tentador instalar versiones más recientes usando snap install, estos formatos empaquetan todas sus dependencias por separado y suelen ocupar entre 500 MB y 1 GB extra en tu disco duro.
+• Instala mediante .deb o apt. (no se puede porque sólo instala las versiones viejeas, y quedas en lo mismo)
+• Nota sobre Ubuntu 18.04. Como esta versión ya cumplió su ciclo de soporte estándar, los repositorios oficiales tienen versiones algo antiguas de los navegadores. Si notas que alguna página moderna (como bancos o plataformas de streaming) te pide actualizar el navegador en Falkon, te convendrá descargar el paquete .deb portátil de Pale Moon desde su página oficial, ya que sigue ofreciendo compilaciones compatibles con sistemas Linux antiguos sin necesidad de instalar librerías pesadas.
+
+Pale Moon (en paquete .deb o tarball portátil) pesa muchísimo menos en disco que Falkon instalado mediante Snap.
+
+Falkon puede abrir los menús de GitHub, pero únicamente si lo instalas mediante Snap o Flatpak (no desde el repositorio tradicional apt).
+El problema ocurre porque GitHub exige tecnologías modernas de JavaScript que las versiones antiguas de los navegadores dejaron de soportar.
+
+El detalle clave en Ubuntu 18.04
+
+• Evita instalarlo con apt. Los repositorios oficiales de Ubuntu 18.04 traen la versión 3.0.0 de Falkon (del año 2018). Esa versión usa un motor web viejo y tendrá exactamente el mismo fallo que tu Chromium actual.
+• Instálalo vía Snap. El paquete Snap de Falkon en Snapcraft incluye una versión actualizada junto con un motor web moderno (QtWebEngine) aislado del sistema, lo que hace que GitHub funcione sin problemas.
+
+Cómo instalarlo paso a paso
+
+Abre tu terminal y ejecuta el siguiente comando:
+bash
+sudo snap install falkon
+(Nota: Como los paquetes Snap incluyen sus propias librerías modernas, la descarga pesará unos cientos de megabytes y tardará unos segundos más en abrir la primera vez, pero una vez abierto consumirá mucha menos memoria RAM que Chrome o Firefox).
+
+Una alternativa aún más ligera para GitHub
+
+Si tu PC tiene muy poca memoria RAM (2 GB o menos), considera usar la terminal en lugar del navegador para tareas diarias en GitHub:
+• GitHub CLI (gh). Es la herramienta oficial de línea de comandos de GitHub. Te permite crear repositorios, revisar Pull Requests, gestionar Issues y clonar proyectos directamente desde tu terminal consumiendo casi cero recursos.
+
+Usar GitHub CLI (gh) es una de las mejores formas de optimizar equipos con poca memoria RAM, ya que evita abrir pestañas pesadas en navegadores modernos que pueden consumir cientos de megabytes por sí solos.
+Aquí tienes los comandos más útiles para empezar en el día a día:
+• Iniciar sesión: gh auth login (configura tu cuenta de forma rápida e interactiva).
+• Clonar un repositorio: gh repo clone usuario/repositorio
+• Crear un repositorio nuevo: gh repo create
+• Ver y crear Issues: gh issue list / gh issue create
+• Revisar y crear Pull Requests: gh pr list / gh pr checkout [número] / gh pr create

@@ -1,0 +1,76 @@
+La comunidad oficial de Django recomienda encarecidamente utilizar un Usuario Personalizado (Custom User) desde el inicio de cualquier proyecto.
+
+Es totalmente correcto. La comunidad y la documentación oficial de Django recomiendan encarecidamente utilizar un modelo User personalizado desde el inicio de un proyecto. Implementarlo de esta manera es una medida preventiva fundamental que le ahorrará dolores de cabeza al desarrollo futuro de su aplicación.
+
+¿Por qué se recomienda desde el inicio?
+Aunque el modelo de usuario predeterminado de Django funciona muy bien inicialmente, cambiarlo a mitad de un proyecto existente es un proceso muy complejo y tedioso. Configurar un modelo personalizado desde el día uno le permite:Escalabilidad futura: Añadir nuevos campos (como edad, rol, número de teléfono, dirección, etc.) es tan sencillo como modificar el modelo más adelante.
+
+Autenticación flexible: Permite cambiar el identificador principal de inicio de sesión fácilmente, como usar un correo electrónico en lugar de un nombre de usuario.
+Cómo implementarlo correctamente
+Los expertos de la comunidad recomiendan utilizar AbstractUser en lugar de AbstractBaseUser a menos que tenga requerimientos sumamente específicos, ya que AbstractUser le otorga todos los campos y la funcionalidad estándar de Django, permitiéndole agregar sus propios campos mediante herencia:
+Crear el modelo en el archivo models.py de su aplicación:
+from django.contrib.auth.models import AbstractUser
+
+class CustomUser(AbstractUser):
+    # Aquí puede agregar sus campos personalizados
+    # pass # (Úselo si no agregará campos nuevos de inmediato)
+
+Actualizar settings.py:
+Debe indicarle a Django que utilizará su nuevo modelo para la autenticación:pythonAUTH_USER_MODEL = 'nombre_de_tu_app.CustomUser'
+Ejecutar migraciones:Al igual que con cualquier cambio en la base de datos, ejecute el flujo de migraciones habitual para que Django registre su nuevo modelo.
+
+Es altamente recomendable usar la dirección de correo electrónico como identificador principal en lugar de un nombre de usuario (username). Hoy en día es el estándar en la industria porque simplifica la experiencia de inicio de sesión (los usuarios ya tienen suficientes nombres de usuario que recordar) y garantiza que el identificador sea único y fácil de validar.La mejor práctica oficial para lograr esto en Django es crear un Modelo de Usuario Personalizado (Custom User Model) heredando de AbstractBaseUser o AbstractUser antes de realizar tu primera migración de base de datos.Ventajas principalesMejor UX: Los usuarios prefieren iniciar sesión con su email. Reduces la fricción de recordar un nombre de usuario único.Identificador único: Los correos electrónicos están naturalmente estandarizados y son únicos, evitando conflictos de nombres.Flujos de recuperación: Simplifica el proceso de "Recuperar contraseña" y la verificación de cuentas.Consideraciones claveSi tu aplicación requiere nombres para mostrar en perfiles (por ejemplo: comentarios, foros), puedes mantener un campo first_name y last_name, o un campo público de display_name por separado.Es obligatorio hacerlo al inicio del proyecto. Modificar el modelo de usuario una vez que el proyecto ya está en producción requiere una migración de base de datos compleja y es muy propenso a errores.Para empezar a implementar esta configuración paso a paso:Revisa la guía oficial de Personalización de usuarios y autenticación de Django para configurar el USERNAME_FIELD = 'email'.Sigue el artículo de TestDriven.io para crear tu modelo desde cero y actualizar tu archivo settings.py.
+
+Migrar a un modelo user personalizado cuando ya se hizo la primera migración, pero sin importar eliminar la base de datos incipiente con pocos datos:
+
+Para cambiar al modelo AbstractUser personalizado en un proyecto de Django ya iniciado—y dado que no te importa eliminar los datos existentes en la base de datos—, lo más limpio y rápido es reiniciar el sistema de migraciones por completo. Aquí tienes los pasos exactos y los archivos que debes modificar:
+
+1. Definir el nuevo modelo de usuarioCrea tu modelo personalizado en el archivo models.py de tu aplicación (por ejemplo, en cuentas/models.py) heredando de AbstractUser:pythonfrom django.contrib.auth.models import AbstractUser
+from django.db import models
+
+class UsuarioPersonalizado(AbstractUser):
+    # Agrega aquí tus campos personalizados, por ejemplo:
+    telefono = models.CharField(max_length=15, blank=True, null=True)
+
+    def __str__(self):
+        return self.username
+
+2. Conectar el modelo a settings.py
+Indícale a Django que use este nuevo modelo en lugar del predeterminado. Abre tu archivo settings.py y añade esta línea al final:pythonAUTH_USER_MODEL = 'cuentas.UsuarioPersonalizado' # Reemplaza 'cuentas' por el nombre de tu app
+3. Eliminar las migraciones y la base de datosDado que los datos actuales no son un problema, borraremos el historial antiguo para evitar conflictos:Elimina todos los archivos dentro de la carpeta migrations/ en tu aplicación (mantén el archivo __init__.py).Elimina tu archivo de base de datos db.sqlite3 (o vacía las tablas de tu base de datos si usas PostgreSQL/MySQL).4. Generar las nuevas migraciones y crear el superusuarioAbre tu terminal en la raíz del proyecto y ejecuta:bash# 1. Crear los nuevos archivos de migración
+python manage.py makemigrations
+
+# 2. Aplicar las migraciones a la nueva base de datos
+python manage.py migrate
+
+# 3. Crear un nuevo administrador
+python manage.py createsuperuser
+
+5. Configurar el archivo admin.py
+Para que tu modelo aparezca correctamente en el panel de administración de Django, debes registrarlo. Además, es muy recomendable usar UserAdmin para que el formulario de edición de usuarios funcione correctamente con los campos personalizados.
+
+Abre tu archivo admin.py y escribe lo siguiente:
+from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
+from .models import UsuarioPersonalizado
+
+# Registramos el modelo usando UserAdmin para mantener la interfaz estándar mejorada
+admin.site.register(UsuarioPersonalizado, UserAdmin)
+
+Si además de usar UserAdmin quieres mostrar tus nuevos campos personalizados en la vista de edición dentro del panel de administrador, puedes extenderlo así:
+from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
+from .models import UsuarioPersonalizado
+
+@admin.register(UsuarioPersonalizado)
+class UsuarioPersonalizadoAdmin(UserAdmin):
+    # Añadimos nuestros campos personalizados a los campos que ya existen en Django
+    fieldsets = UserAdmin.fieldsets + (
+        (None, {'fields': ('telefono',)}), # Reemplaza 'telefono' por tus campos
+    )
+    
+    # Lo mismo para cuando creas un usuario desde el panel
+    add_fieldsets = UserAdmin.add_fieldsets + (
+        (None, {'fields': ('telefono',)}),
+    )
+Si estás explorando cómo integrar esta base de usuarios con funciones de registro y login más avanzadas, el siguiente video explica cómo estructurar estas interfaces paso a paso:Para tips sobre cómo implementar un sistema completo de registro y login: https://www.youtube.com/watch?v=nYVWGXI3io4
