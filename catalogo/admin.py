@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from .models import CustomUser
+from usuarios.models import CustomUser
 
 class CustomUserAdmin(UserAdmin):
     # Agregamos los campos personalizados para poder visualizarlos y editarlos

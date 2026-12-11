@@ -1,0 +1,151 @@
+Cómo instalar django-tenants en una rama nueva gh de mi proyecto django en desarrollo que será de usuarios personalizados (AbstractUser) y completamente aislados por tenants o inquilinos, con una api django rest framework para clientes externos, y que dicho proyecto esta en un entorno virtual venv en mi pc ubuntu y la base de datos nueva a estrenar postgresql está en una cuenta gratuita de Layerbase, y que anteriormente en la rama base usaba una base de datos sqlite que tiene varios registros actualmente ?
+
+Para implementar django-tenants en una nueva rama con PostgreSQL (Layerbase) partiendo de un proyecto que usaba SQLite, debes realizar una migración limpia hacia la arquitectura multi-inquilino antes de intentar traspasar tus datos antiguos, ya que el aislamiento por esquemas de PostgreSQL cambia cómo se estructuran las tablas.
+Aquí tienes la guía paso a paso adaptada a tu stack (Ubuntu, venv, DRF, AbstractUser, Layerbase y GitHub):
+
+1. Preparación de Git y el entorno virtual
+
+Asegúrate de proteger tu rama actual antes de hacer cambios estructurales.
+1. Crea la nueva rama en Git:bash
+git checkout -b feature/multi-tenant
+2. Activa tu entorno virtual e instala las dependencias:
+django-tenants requiere un conector de PostgreSQL (psycopg2-binary o psycopg).bash
+source venv/bin/activate
+pip install django-tenants psycopg2-binary
+pip freeze > requirements.txt
+
+2. Configuración de la base de datos (Layerbase)
+
+django-tenants funciona exclusivamente con PostgreSQL mediante el uso de schemas (esquemas).
+1. Obtén la URL de conexión o credenciales (Host, Puerto, Nombre de BD, Usuario, Contraseña) desde tu panel de Layerbase.
+
+2. En tu archivo settings.py, reemplaza la configuración de SQLite por la de PostgreSQL usando el motor de django-tenants:
+python
+DATABASES = {
+    'default': {
+        'ENGINE': 'django_tenants.postgresql_backend',
+        'NAME': 'tu_db_layerbase',
+        'USER': 'tu_usuario_layerbase',
+        'PASSWORD': 'tu_password_layerbase',
+        'HOST': 'https://layerbase.com',
+        'PORT': '5432',
+    }
+}
+
+DATABASE_ROUTERS = (
+    'django_tenants.routers.TenantSyncRouter',
+)
+(Nota: Te recomiendo guardar estas credenciales en variables de entorno con python-dotenv o django-environ antes de subir la rama a GitHub).
+
+3. Creación de la App de Tenants (Inquilinos)
+
+Necesitas una aplicación dedicada a gestionar los clientes/inquilinos y sus dominios.
+1. Crea la app:bash
+python manage.py startapp clients
+2. Define los modelos en clients/models.py:python
+from django.db import models
+from django_tenants.models import TenantMixin, DomainMixin
+
+class Client(TenantMixin):
+    name = models.CharField(max_length=100)
+    created_on = models.DateField(auto_now_add=True)
+    # Crea el esquema en PostgreSQL automáticamente al guardar el cliente
+    auto_create_schema = True
+
+class Domain(DomainMixin):
+    pass
+
+4. Configuración de settings.py (Aislamiento total)
+
+Como indicaste que los usuarios (AbstractUser) estarán completamente aislados por inquilino (un usuario solo existe dentro de su propio tenant y no a nivel global), la distribución de tus aplicaciones es clave:
+1. Middleware: Agrega el middleware de django-tenants en la primera posición de MIDDLEWARE:python
+MIDDLEWARE = [
+    'django_tenants.middleware.main.TenantMainMiddleware', # ¡Debe ir primero!
+    'django.middleware.security.SecurityMiddleware',
+    # ... el resto de tus middlewares
+]
+2. Separación de Apps (SHARED_APPS vs TENANT_APPS):
+	• SHARED_APPS: Viven en el esquema public. Aquí solo va la gestión de inquilinos y dominios.
+	• TENANT_APPS: Se replican en cada esquema privado. Al poner tu app de usuarios (users) y rest_framework (si usas tokens por inquilino) aquí, garantizas el aislamiento total.
+python
+SHARED_APPS = [
+    'django_tenants',  # Obligatorio
+    'clients',         # Tu app de inquilinos y dominios
+
+    'django.contrib.contenttypes',
+    'django.contrib.auth',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+]
+
+TENANT_APPS = [
+    'django.contrib.admin',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+
+    # Tus apps privadas por inquilino
+    'users',           # Donde está tu modelo AbstractUser
+    'tu_app_negocio',  # Tus modelos de negocio
+    'rest_framework',
+    'rest_framework.authtoken', # Si usas autenticación por Token en DRF
+]
+
+INSTALLED_APPS = list(SHARED_APPS) + [
+    app for app in TENANT_APPS if app not in SHARED_APPS
+]
+
+3. Variables obligatorias de django-tenants y Usuario:python
+TENANT_MODEL = "clients.Client"
+TENANT_DOMAIN_MODEL = "clients.Domain"
+AUTH_USER_MODEL = "users.CustomUser" # Ajusta al nombre de tu modelo AbstractUser
+
+5. Consideraciones para Django REST Framework (DRF)
+
+django-tenants identifica al inquilino leyendo el dominio o subdominio de la petición HTTP (Host header).
+• Cuando un cliente externo consuma tu API, deberá apuntar a su dominio asignado (ej. https://tuapi.com).
+• El TenantMainMiddleware interceptará la petición antes de que llegue a DRF, cambiará la conexión de PostgreSQL al esquema de cliente1, y DRF consultará únicamente los usuarios y datos de ese esquema.
+• Para pruebas locales en Ubuntu: Agrega subdominios ficticios en tu archivo /etc/hosts:text
+127.0.0.1   localhost
+127.0.0.1   cliente1.localhost
+Y en settings.py permite subdominios: ALLOWED_HOSTS = ['.localhost', '127.0.0.1'].
+
+6. Ejecución de Migraciones y Creación del Primer Tenant
+
+Importante: No uses migrate normal, usa migrate_schemas.
+1. Genera las migraciones de la nueva app clients:
+bash
+python manage.py makemigrations clients
+
+2. Aplica las migraciones en PostgreSQL:
+bash
+python manage.py migrate_schemas --shared
+3. Crea el inquilino público (public) y tu primer inquilino real:
+Abre la consola (python manage.py shell) y ejecuta:python
+from clients.models import Client, Domain
+
+# 1. Esquema público obligatorio (para administración general o landing)
+public_tenant = Client(schema_name='public', name='Public Schema')
+public_tenant.save()
+Domain.objects.create(domain='localhost', tenant=public_tenant, is_primary=True)
+
+# 2. Tu primer inquilino aislado (donde migrarás tus datos de SQLite)
+tenant1 = Client(schema_name='cliente1', name='Cliente Uno')
+tenant1.save() # Esto ejecuta automáticamente las migraciones de TENANT_APPS en el esquema 'cliente1'
+Domain.objects.create(domain='cliente1.localhost', tenant=tenant1, is_primary=True)
+
+7. Cómo migrar los registros actuales de tu SQLite
+
+No puedes usar dumpdata y loaddata directamente sin especificar a qué inquilino pertenecen esos datos, ya que en SQLite no existían los esquemas.
+1. Exporta los datos desde tu rama anterior:
+Cambia temporalmente a tu rama base (o apunta a tu archivo db.sqlite3 antiguo) y extrae los datos en JSON excluyendo tablas internas de Django:bash
+python manage.py dumpdata --exclude auth.permission --exclude contenttypes --indent 2 > datos_sqlite.json
+2. Carga los datos dentro del esquema de tu nuevo tenant:
+De vuelta en tu rama feature/multi-tenant conectada a Layerbase, usa el comando tenant_command que provee django-tenants para inyectar los registros directamente en el esquema cliente1:bash
+python manage.py tenant_command loaddata datos_sqlite.json --schema=cliente1
+3. Sube tu nueva rama a GitHub:bash
+git add .
+git commit -m "Implementa arquitectura multi-tenant con PostgreSQL y aislamiento de usuarios"
+git push -u origin feature/multi-tenant

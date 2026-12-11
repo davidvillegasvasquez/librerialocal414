@@ -1,0 +1,11 @@
+superusuario tenant root:
+email:root1@correo.com
+password:superroot123
+
+superusuario tenant ucla:
+email:superucla@correo.com
+password:superucla123
+
+superusuario tenant yacambu:
+email:superyacambu
+password:superyacambu123

@@ -1,0 +1,30 @@
+Tabla core_client:
+tenant_id   schema_name   name     create_on
+1           public        root     
+2           ucla          Ucla          
+4           yacambu       Yacambu
+
+Tabla core_domain:
+domain_id      domain           is_primary  tenant_id
+1              localhost              true         1
+2              ucla.localhost         true         2
+3              yacambu.localhost      true         3
+
+Comandos django-tenants:
+
+Creando tenants o inquilinos:
+1) Comando django-tenants de creación del tenant público raíz (tenant_id=1):
+python manage.py create_tenant --schema_name=public --name="root" --domain-domain=localhost --domain-is_primary=True
+
+2) Comando para crear el primer tenant (id=2):
+python manage.py create_tenant --schema_name=ucla --name="Ucla" --domain-domain=ucla.localhost --domain-is_primary=True
+
+3)Comando para crear el 2do tenant o inquilino (id=3):
+python manage.py create_tenant --schema_name=yacambu --name="Yacambu" --domain-domain=yacambu.localhost --domain-is_primary=True
+
+Creando superusuarios:
+1)Comando para crear superusuario público para root:
+python manage.py create_tenant_superuser --schema=public
+
+2)Comando para crear superusuario del primer tenant(id=2):
+python manage.py create_tenant_superuser --schema=ucla

@@ -1,0 +1,657 @@
+En mi proyecto django-tenants, con usuarios personalizados (class CustomUser(AbstractUser)) con correo como nombre en la app "usuarios" dedicada para ellos, y totalmente aislados por tenants, y base de datos postgresql limpia alojada en Layerbase lista a estrenar, cuando hago la primera migración manage.py makemigrations clientes, ocurre el siguiente error:
+ Traceback (most recent call last):
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg2.errors.UndefinedTable: relation "catalogo_autor" does not exist
+LINE 1: ...tor"."nacimiento", "catalogo_autor"."muerte" FROM "catalogo_...
+                                                             ^
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/librerialocal/manage.py", line 22, in <module>
+    main()
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/librerialocal/manage.py", line 18, in main
+    execute_from_command_line(sys.argv)
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/management/__init__.py", line 443, in execute_from_command_line
+    utility.execute()
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/management/__init__.py", line 437, in execute
+    self.fetch_command(subcommand).run_from_argv(self.argv)
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/management/base.py", line 420, in run_from_argv
+    self.execute(*args, **cmd_options)
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/management/base.py", line 461, in execute
+    self.check(**check_kwargs)
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/management/base.py", line 496, in check
+    all_issues = checks.run_checks(
+                 ^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/checks/registry.py", line 89, in run_checks
+    new_errors = check(app_configs=app_configs, databases=databases)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/checks/urls.py", line 44, in check_url_namespaces_unique
+    all_namespaces = _load_all_namespaces(resolver)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/checks/urls.py", line 63, in _load_all_namespaces
+    url_patterns = getattr(resolver, "url_patterns", [])
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/utils/functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/urls/resolvers.py", line 729, in url_patterns
+    patterns = getattr(self.urlconf_module, "urlpatterns", self.urlconf_module)
+                       ^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/utils/functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/urls/resolvers.py", line 722, in urlconf_module
+    return import_module(self.urlconf_name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/local/python-3.12.0/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1381, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1354, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1325, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 929, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 994, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/librerialocal/librerialocal/urls.py", line 30, in <module>
+    path('catalogo/', include('catalogo.urls')),
+                      ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/urls/conf.py", line 39, in include
+    urlconf_module = import_module(urlconf_module)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/local/python-3.12.0/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1381, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1354, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1325, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 929, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 994, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/librerialocal/catalogo/urls.py", line 2, in <module>
+    from . import views
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/librerialocal/catalogo/views.py", line 120, in <module>
+    from .forms import ModeloFormRenovDeLibros
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/librerialocal/catalogo/forms.py", line 64, in <module>
+    class FormularioAutor(forms.ModelForm): 
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/librerialocal/catalogo/forms.py", line 66, in FormularioAutor
+    CHOICES = [(choice.pk, f'{choice.nombre}, {choice.apellido}') for choice in Autor.objects.all()] 
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/models/query.py", line 390, in __iter__
+    self._fetch_all()
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/models/query.py", line 2000, in _fetch_all
+    self._result_cache = list(self._iterable_class(self))
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/models/query.py", line 95, in __iter__
+    results = compiler.execute_sql(
+              ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/models/sql/compiler.py", line 1624, in execute_sql
+    cursor.execute(sql, params)
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 122, in execute
+    return super().execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/utils.py", line 94, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+django.db.utils.ProgrammingError: relation "catalogo_autor" does not exist
+LINE 1: ...tor"."nacimiento", "catalogo_autor"."muerte" FROM "catalogo_.... Cómo arreglarlo ?
+
+Solución:
+El error ocurre porque estás ejecutando una consulta a la base de datos (Autor.objects.all()) a nivel de clase dentro de catalogo/forms.py.
+Cuando ejecutas cualquier comando manage.py (incluyendo makemigrations), Django revisa tus URLs, importa tus vistas y lee tus formularios antes de tocar la base de datos. Al leer FormularioAutor, intenta evaluar CHOICES ejecutando la consulta en una tabla (catalogo_autor) que todavía no existe porque la base de datos está limpia. Además, en django-tenants, hacer consultas en tiempo de importación falla porque aún no se ha definido un esquema/tenant activo (y dejaría las opciones congeladas en memoria sin actualizarse cuando crees nuevos autores).
+
+Solución
+
+Debes mover la consulta dentro del método __init__ del formulario o usar directamente un ModelChoiceField para que la consulta se ejecute únicamente cuando un usuario abra el formulario, y no cuando Django arranca.
+Abre el archivo catalogo/forms.py (alrededor de la línea 64) y aplica una de estas dos opciones:
+
+Opción 1: Usar ModelChoiceField (Recomendada)
+
+Si ese campo es para seleccionar un autor de la base de datos, Django ya tiene un campo especializado que gestiona el queryset de forma dinámica y segura para tenants:
+python
+class FormularioAutor(forms.ModelForm):
+    # Reemplaza tu campo actual que usa CHOICES por esto:
+    autor = forms.ModelChoiceField(
+        queryset=Autor.objects.all(),
+        label="Autor",
+        empty_label="Seleccione un autor"
+    )
+
+    class Meta:
+        model = TuModelo
+        fields = '__all__'
+(Nota: Para que se muestre como "Nombre, Apellido", asegúrate de que el método __str__ de tu modelo Autor devuelva f'{self.nombre}, {self.apellido}').
+
+Opción 2: Cargar las choices dentro de __init__
+
+Si necesitas mantener estrictamente la lista de tuplas CHOICES en un ChoiceField normal, cárgala dinámicamente al instanciar el formulario:
+python
+class FormularioAutor(forms.ModelForm):
+    # Define el campo sin ejecutar la consulta aquí arriba
+    tu_campo = forms.ChoiceField(choices=[])
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # La consulta se ejecuta solo al crear el formulario (ya dentro de un tenant)
+        self.fields['tu_campo'].choices = [
+            (choice.pk, f'{choice.nombre}, {choice.apellido}') 
+            for choice in Autor.objects.all()
+        ]
+
+Siguientes pasos para tus migraciones
+
+Una vez corregido catalogo/forms.py, guarda el archivo y ejecuta las migraciones en el orden correcto para django-tenants:
+1. Crea los archivos de migración:bash
+python manage.py makemigrations
+2. Aplica primero las migraciones compartidas (SHARED_APPS, donde está tu app clientes):bash
+python manage.py migrate_schemas --shared
+3. Luego crea tu tenant público/inicial y ejecuta las migraciones de los tenants (TENANT_APPS, donde están usuarios y catalogo).
+
+    ***
+
+En mi proyecto django-tenants, con usuarios personalizados (class CustomUser(AbstractUser)) en la app usuarios dedicada paraellos, y totalmente aislados por tenants, y base de datos postgresql limpia alojada en Layerbase lista a estrenar, al crear el primer tenant de debe ser el público con python manage.py create_tenant --schema_name=public --name="root" --domain-domain=localhost --domain-is_primary=True, la terminal no envió ningun mensaje al crearlo, en cambio el resto de tenant al crearlos con python manage.py create_tenant --schema_name=ucla --name="Ucla" --domain-domain=ucla.localhost --domain-is_primary=True indico migraciones de diversos tipos en la terminal. Este comportamiento es normal ?
+
+Sí, ese comportamiento es completamente normal.
+En django-tenants, el esquema public tiene un tratamiento especial frente al resto de los esquemas de tus clientes (como ucla):
+
+1. ¿Por qué public no mostró migraciones?
+
+El esquema public existe de forma nativa en PostgreSQL desde el momento en que se crea la base de datos.
+• Cuando ejecutas create_tenant para public, django-tenants detecta que el esquema ya existe en PostgreSQL y se limita únicamente a insertar el registro de ese tenant y su dominio (localhost) en las tablas correspondientes.
+• Importante: Las tablas de SHARED_APPS (y las de TENANT_APPS si también las incluiste en las compartidas) no se crean automáticamente con create_tenant para el esquema público. Para crearlas en public, debes ejecutar explícitamente:bash
+python manage.py migrate_schemas --shared
+(Si aún no lo has ejecutado, hazlo ahora para asegurar que las tablas base y de gestión de tenants existan correctamente).
+
+2. ¿Por qué el resto de los tenants sí muestran migraciones?
+
+Cuando creas un tenant nuevo (como ucla), su esquema no existe en PostgreSQL. Al ejecutar create_tenant:
+1. django-tenants crea el nuevo esquema (CREATE SCHEMA ucla;).
+2. Automáticamente dispara las migraciones de todas tus TENANT_APPS (incluyendo tu app usuarios con CustomUser) dentro de ese nuevo esquema para dejarlo listo para usar. Por eso ves toda la salida de migraciones en la terminal.
+
+Punto clave sobre tu configuración de CustomUser
+
+Como mencionaste que tus usuarios están totalmente aislados por tenants:
+• Asegúrate de que la app usuarios esté únicamente en TENANT_APPS (y no en SHARED_APPS).
+• Ten en cuenta que, con este aislamiento total, los usuarios creados dentro de ucla solo existirán en ese esquema. Si intentas iniciar sesión en el dominio localhost (esquema public), no encontrarás esos usuarios a menos que crees un superusuario específico para el esquema público usando python manage.py create_tenant_superuser (seleccionando public).
+
+    ***
+
+En mi proyecto django-tenants en desarrollo, con usuarios personalizados (class CustomUser(AbstractUser)) con correo como nombre, y models.py en la app "usuarios" dedicada para ellos, y totalmente aislados por tenants, y base de datos postgresql limpia alojada en Layerbase lista a estrenar, cuando voy a crear el primer superusuario, en este caso para el primer tenant que es público con nombre de esquema "public" con el comando python manage.py create_tenant_superuser --schema=public, al introducir el correo electrónico como primer datoque me pide, ocurre el siguiente error:
+
+Traceback (most recent call last):
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg2.errors.UndefinedTable: relation "usuarios_customuser" does not exist
+LINE 1: ...."email", "usuarios_customuser"."creador_id" FROM "usuarios_...
+                                                             ^ 
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/librerialocal/manage.py", line 22, in <module>
+    main()
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/librerialocal/manage.py", line 18, in main
+    execute_from_command_line(sys.argv)
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/management/__init__.py", line 443, in execute_from_command_line
+    utility.execute()
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/management/__init__.py", line 437, in execute
+    self.fetch_command(subcommand).run_from_argv(self.argv)
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/management/base.py", line 420, in run_from_argv
+    self.execute(*args, **cmd_options)
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/management/base.py", line 464, in execute
+    output = self.handle(*args, **options)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django_tenants/management/commands/__init__.py", line 145, in handle
+    self.command_instance.execute(*args, **options)
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/contrib/auth/management/commands/createsuperuser.py", line 90, in execute
+    return super().execute(*args, **options)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/management/base.py", line 464, in execute
+    output = self.handle(*args, **options)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/contrib/auth/management/commands/createsuperuser.py", line 132, in handle
+    error_msg = self._validate_username(
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/contrib/auth/management/commands/createsuperuser.py", line 305, in _validate_username
+    self.UserModel._default_manager.db_manager(database).get_by_natural_key(
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/contrib/auth/base_user.py", line 37, in get_by_natural_key
+    return self.get(**{self.model.USERNAME_FIELD: username})
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/models/query.py", line 635, in get
+    num = len(clone)
+          ^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/models/query.py", line 372, in __len__
+    self._fetch_all()
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/models/query.py", line 2000, in _fetch_all
+    self._result_cache = list(self._iterable_class(self))
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/models/query.py", line 95, in __iter__
+    results = compiler.execute_sql(
+              ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/models/sql/compiler.py", line 1624, in execute_sql
+    cursor.execute(sql, params)
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 122, in execute
+    return super().execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/utils.py", line 94, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+django.db.utils.ProgrammingError: relation "usuarios_customuser" does not exist
+LINE 1: ...."email", "usuarios_customuser"."creador_id" FROM "usuarios_...
+                                                             ^
+Para solucionarlo me indicaron que registrara la aplicación usuarios tanto en SHARED_APPS como en TENANT_APPS, pero sigue mostrando el mismo error luego de hacer la migraciones correspondientes, aplicara python manage.py migrate_schemas --shared --fake-initial si la tabla de usuarios no se ha creado en el esquema public, pero sigue sin ser creada la tabla. Cómo solucionarlo ?
+
+El problema ocurre porque la bandera --fake-initial le dice a Django que finja que las tablas ya fueron creadas en PostgreSQL sin ejecutar el SQL real, además de que el esquema public en django-tenants tiene un comportamiento particular si usuarios no estaba configurada desde el inicio.
+Para solucionarlo y crear la tabla usuarios_customuser en el esquema public, sigue estos pasos:
+
+1. Revisa la configuración en settings.py
+
+Para que cada tenant tenga usuarios totalmente aislados (incluido el esquema public si necesitas entrar al admin global), la configuración debe verse así:
+• SHARED_APPS: Incluye tu app de tenants (ej. clientes), django.contrib.contenttypes, django.contrib.auth, usuarios, etc.
+• TENANT_APPS: Incluye django.contrib.contenttypes, django.contrib.auth, usuarios, y las demás apps de tu negocio.
+• AUTH_USER_MODEL: Asegúrate de que apunte a 'usuarios.CustomUser'.
+(Nota: Si el tenant public solo lo usas para administrar los otros tenants y no necesitas que el superusuario de public esté aislado, lo más limpio en django-tenants es poner usuarios solo en TENANT_APPS y crear los superusuarios únicamente dentro de los tenants de clientes, no en public. Si sí necesitas superusuario en public, mantenla en ambas listas).
+
+2. Limpia las migraciones falsas y crea la tabla real
+
+Como la base de datos en Layerbase está recién estrenada y limpia, lo más rápido y seguro es revertir el registro falso de migraciones de la app usuarios en el esquema public y aplicarla de verdad:
+1. Asegúrate de tener el archivo de migración creado:bash
+python manage.py makemigrations usuarios
+2. Deshaz el registro falso de migraciones solo para usuarios en public:bash
+python manage.py migrate_schemas --schema=public usuarios zero --fake
+(Esto borra el historial en django_migrations del esquema public para que Django sepa que la tabla aún no existe).
+3. Ejecuta la migración real (sin --fake ni --fake-initial) en public:bash
+python manage.py migrate_schemas --schema=public
+
+3. Verifica que el tenant public exista en la base de datos
+
+Antes de correr create_tenant_superuser, django-tenants exige que exista un registro en tu modelo de Tenant cuyo schema_name sea 'public'. Si aún no lo has creado, hazlo desde el shell (python manage.py shell):
+python
+from tu_app_tenants.models import Client, Domain # Ajusta los nombres a tus modelos
+
+tenant = Client(schema_name='public', name='Public Tenant')
+tenant.save()
+
+domain = Domain()
+domain.domain = 'localhost' # O tu dominio en desarrollo
+domain.tenant = tenant
+domain.is_primary = True
+domain.save()
+
+4. Crea el superusuario
+
+Ahora que la tabla usuarios_customuser ya existe físicamente en el esquema public y el registro del tenant está creado, ejecuta:
+bash
+python manage.py create_tenant_superuser --schema=public
+
+    ***
+
+En mi proyecto django-tenants en desarrollo, con usuarios personalizados (class CustomUser(AbstractUser)) con correo como nombre, y models.py en la app "usuarios" dedicada para ellos, y totalmente aislados por tenants, y base de datos postgresql limpia alojada en Layerbase lista a estrenar, cuando voy a correr el servidor de desarrollo en mi pc ubuntu con python manage.py runserver, me sale el siguiente error:
+
+System check identified no issues (0 silenced).
+Exception in thread django-main-thread:
+Traceback (most recent call last):
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/servers/basehttp.py", line 49, in get_internal_wsgi_application
+    return import_string(app_path)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/utils/module_loading.py", line 30, in import_string
+    return cached_import(module_path, class_name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/utils/module_loading.py", line 15, in cached_import
+    module = import_module(module_path)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/local/python-3.12.0/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1381, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1354, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1325, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 929, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 994, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/librerialocal/librerialocal/wsgi.py", line 16, in <module>
+    application = get_wsgi_application()
+                  ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/wsgi.py", line 13, in get_wsgi_application
+    return WSGIHandler()
+           ^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/handlers/wsgi.py", line 118, in __init__
+    self.load_middleware()
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/handlers/base.py", line 41, in load_middleware
+    middleware = import_string(middleware_path)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/utils/module_loading.py", line 30, in import_string
+    return cached_import(module_path, class_name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/utils/module_loading.py", line 15, in cached_import
+    module = import_module(module_path)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/local/python-3.12.0/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1381, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1354, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1304, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "<frozen importlib._bootstrap>", line 1381, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1354, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1304, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "<frozen importlib._bootstrap>", line 1381, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1354, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1313, in _find_and_load_unlocked
+ModuleNotFoundError: No module named 'django_tenants.middleware.main.TenantMainMiddlewaredjango'; 'django_tenants.middleware.main' is not a package
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/david/local/python-3.12.0/lib/python3.12/threading.py", line 1052, in _bootstrap_inner
+    self.run()
+  File "/home/david/local/python-3.12.0/lib/python3.12/threading.py", line 989, in run
+    self._target(*self._args, **self._kwargs)
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/utils/autoreload.py", line 64, in wrapper
+    fn(*args, **kwargs)
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/management/commands/runserver.py", line 143, in inner_run
+    handler = self.get_handler(*args, **options)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/contrib/staticfiles/management/commands/runserver.py", line 31, in get_handler
+    handler = super().get_handler(*args, **options)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/management/commands/runserver.py", line 73, in get_handler
+    return get_internal_wsgi_application()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/servers/basehttp.py", line 51, in get_internal_wsgi_application
+    raise ImproperlyConfigured(
+django.core.exceptions.ImproperlyConfigured: WSGI application 'librerialocal.wsgi.application' could not be loaded; Error importing module.
+Cómo solucionarlo ?
+
+El error ocurre porque te falta una coma (,) en la lista MIDDLEWARE de tu archivo settings.py, lo que provoca que Python concatene dos cadenas de texto en una sola.
+La línea clave del traceback lo muestra claramente:
+ModuleNotFoundError: No module named 'django_tenants.middleware.main.TenantMainMiddlewaredjango'
+
+Cómo solucionarlo
+
+1. Abre tu archivo librerialocal/settings.py.
+2. Busca la configuración MIDDLEWARE.
+3. Verás algo como esto (sin la coma al final de la primera línea):
+python
+MIDDLEWARE = [
+    'django_tenants.middleware.main.TenantMainMiddleware'  # <-- AQUÍ FALTA LA COMA
+    'django.middleware.security.SecurityMiddleware',
+    # ... resto de middlewares
+
+    ***
+
+En mi proyecto django-tenants en desarrollo, con usuarios personalizados (class CustomUser(AbstractUser)) con correo como nombre, y models.py en la app "usuarios" dedicada para ellos, y totalmente aislados por tenants, y base de datos postgresql limpia alojada en Layerbase lista a estrenar, cuando corro el servidor de desarrollo y en la aplicacon 'catalogo' por primera vez y voy a un enlace que me llevará a un formulario multipasos para hacer una consulta, me arroja el siguiente error:
+
+Internal Server Error: /catalogo/
+Traceback (most recent call last):
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg2.errors.UndefinedTable: relation "catalogo_libro" does not exist
+LINE 1: SELECT COUNT(*) AS "__count" FROM "catalogo_libro"
+                                          ^
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/handlers/base.py", line 198, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/librerialocal/catalogo/views.py", line 22, in inicio
+    num_libros=Libro.objects.all().count()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/models/query.py", line 610, in count
+    return self.query.get_count(using=self.db)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/models/sql/query.py", line 656, in get_count
+    return obj.get_aggregation(using, {"__count": Count("*")})["__count"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/models/sql/query.py", line 638, in get_aggregation
+    result = compiler.execute_sql(SINGLE)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/models/sql/compiler.py", line 1624, in execute_sql
+    cursor.execute(sql, params)
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 122, in execute
+    return super().execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/utils.py", line 94, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+django.db.utils.ProgrammingError: relation "catalogo_libro" does not exist
+LINE 1: SELECT COUNT(*) AS "__count" FROM "catalogo_libro"
+                                          ^
+
+[11/Dec/2026 15:50:33] "GET /catalogo/ HTTP/1.1" 500 127923
+Not Found: /favicon.ico
+[11/Dec/2026 15:50:34] "GET /favicon.ico HTTP/1.1" 404 3851
+[11/Dec/2026 15:50:49] "GET /catalogo/ HTTP/1.1" 200 6338
+[11/Dec/2026 15:50:50] "GET /static/images/djangoIco.ico HTTP/1.1" 200 1624
+[11/Dec/2026 15:51:07] "GET /catalogo/libros/conbarbara HTTP/1.1" 200 5739
+[11/Dec/2026 15:51:13] "GET /catalogo/formChoiceFieldAutorYsusLibrosJS/ HTTP/1.1" 200 7443
+[11/Dec/2026 15:51:21] "GET /catalogo/irAdetalleAutorDesdeFormulario/ HTTP/1.1" 200 6338
+[11/Dec/2026 15:51:28] "GET /catalogo/formChoiceFieldAutorYsusLibrosJS/ HTTP/1.1" 200 7443
+[11/Dec/2026 15:51:35] "GET /catalogo/formChoiceFieldAutorYsusLibrosJS/ HTTP/1.1" 200 7443
+Internal Server Error: /catalogo/formChoiceFieldAutorYsusLibrosFormTools/
+Traceback (most recent call last):
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/handlers/base.py", line 221, in _get_response
+    response = response.render()
+               ^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/response.py", line 114, in render
+    self.content = self.rendered_content
+                   ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/response.py", line 92, in rendered_content
+    return template.render(context, self._request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/backends/django.py", line 107, in render
+    return self.template.render(context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 174, in render
+    return self._render(context)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 166, in _render
+    return self.nodelist.render(context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 1091, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 1052, in render_annotated
+    return self.render(context)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/loader_tags.py", line 160, in render
+    return compiled_parent._render(context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 166, in _render
+    return self.nodelist.render(context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 1091, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 1052, in render_annotated
+    return self.render(context)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/loader_tags.py", line 66, in render
+    result = block.nodelist.render(context)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 1091, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 1052, in render_annotated
+    return self.render(context)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/defaulttags.py", line 333, in render
+    return nodelist.render(context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 1091, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 1052, in render_annotated
+    return self.render(context)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 1156, in render
+    return render_value_in_context(output, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 1133, in render_value_in_context
+    value = str(value)
+            ^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/forms/utils.py", line 55, in render
+    return mark_safe(renderer.render(template, context))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/forms/renderers.py", line 29, in render
+    return template.render(context, request=request).strip()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/backends/django.py", line 107, in render
+    return self.template.render(context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 174, in render
+    return self._render(context)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 166, in _render
+    return self.nodelist.render(context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 1091, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 1052, in render_annotated
+    return self.render(context)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/defaulttags.py", line 249, in render
+    nodelist.append(node.render_annotated(context))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 1052, in render_annotated
+    return self.render(context)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 1150, in render
+    output = self.filter_expression.resolve(context)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 788, in resolve
+    obj = self.var.resolve(context)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 928, in resolve
+    value = self._resolve_lookup(context)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 1000, in _resolve_lookup
+    current = current()
+              ^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/forms/utils.py", line 63, in as_field_group
+    return self.render()
+           ^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/forms/utils.py", line 55, in render
+    return mark_safe(renderer.render(template, context))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/forms/renderers.py", line 29, in render
+    return template.render(context, request=request).strip()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/backends/django.py", line 107, in render
+    return self.template.render(context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 174, in render
+    return self._render(context)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 166, in _render
+    return self.nodelist.render(context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 1091, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 1052, in render_annotated
+    return self.render(context)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 1156, in render
+    return render_value_in_context(output, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/template/base.py", line 1133, in render_value_in_context
+    value = str(value)
+            ^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/forms/utils.py", line 79, in __str__
+    return self.as_widget()
+           ^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/forms/boundfield.py", line 95, in as_widget
+    attrs = self.build_widget_attrs(attrs, widget)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/forms/boundfield.py", line 274, in build_widget_attrs
+    widget.use_required_attribute(self.initial)
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/forms/widgets.py", line 854, in use_required_attribute
+    first_choice = next(iter(self.choices), None)
+                        ^^^^^^^^^^^^^^^^^^
+TypeError: 'ModelChoiceField' object is not iterable
+Cómo solucionarlo ?
+
+En tu log ocurren dos errores distintos, pero el segundo es el que impide cargar tu formulario multipasos (formtools): estás asignando una instancia de ModelChoiceField directamente a la propiedad .choices de un widget o campo, o estás redefiniendo el campo de forma incorrecta en tu formulario.
+
+1. Solución al error actual: TypeError: 'ModelChoiceField' object is not iterable
+
+Este error ocurre al renderizar la plantilla en /catalogo/formChoiceFieldAutorYsusLibrosFormTools/. Django intenta iterar sobre las opciones (self.choices) de un campo de selección (Select), pero en lugar de recibir un queryset o una lista de tuplas, recibe un objeto ModelChoiceField completo.
+Causas más comunes en forms.py y cómo corregirlas:
+• Caso A: Asignaste un ModelChoiceField al atributo .choices del campo o del widget.python
+# ❌ INCORRECTO (Causa exacta del error)
+self.fields['autor'].choices = forms.ModelChoiceField(queryset=Autor.objects.all())
+# O en el widget:
+self.fields['autor'].widget.choices = forms.ModelChoiceField(queryset=Autor.objects.all())
+
+# ✅ CORRECTO (Asigna el queryset, no el campo)
+self.fields['autor'].queryset = Autor.objects.all()
+• Caso B: Usaste forms.ChoiceField en lugar de forms.ModelChoiceField.
+Si declaraste el campo como ChoiceField pero le pasaste un ModelChoiceField o un queryset sin convertirlo a tuplas (id, nombre):python
+# ❌ INCORRECTO
+autor = forms.ChoiceField(choices=forms.ModelChoiceField(...))
+
+# ✅ CORRECTO
+autor = forms.ModelChoiceField(queryset=Autor.objects.all())
+• Caso C: En un SessionWizardView (FormTools) estás modificando el campo dinámicamente en get_form().
+Si filtras los libros según el autor elegido en el paso anterior dentro de get_form(self, step=None, data=None, files=None):python
+# ✅ CORRECTO dentro de get_form() en el Wizard
+if step == '1':  # El paso donde muestras los libros
+    autor_id = self.get_cleaned_data_for_step('0')['autor'].id
+    form.fields['libros'].queryset = Libro.objects.filter(autor_id=autor_id)
+(Asegúrate de modificar .queryset y nunca .choices si el campo es ModelChoiceField).
+
+2. Sobre el primer error: relation "catalogo_libro" does not exist
+
+El log muestra que este error ocurrió a las 15:50:33 en /catalogo/, pero a las 15:50:49 la misma ruta respondió con 200 OK (probablemente porque entraste primero al dominio público/compartido antes de cambiar al subdominio del tenant, o ejecutaste las migraciones justo después).
+Si vuelve a ocurrirte en un tenant nuevo:
+• Verifica que catalogo esté dentro de TENANT_APPS (y no solo en SHARED_APPS) en tu settings.py.
+• Ejecuta python manage.py migrate_schemas para asegurar que las tablas de catalogo se creen en el esquema del tenant y no en public.
+

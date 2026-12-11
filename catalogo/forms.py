@@ -63,13 +63,18 @@ Campo para la selección de la categoría (relacionada con Categoria). Note que 
 
 class FormularioAutor(forms.ModelForm): 
  
-    CHOICES = [(choice.pk, f'{choice.nombre}, {choice.apellido}') for choice in Autor.objects.all()] 
+    #CHOICES = [(choice.pk, f'{choice.nombre}, {choice.apellido}') for choice in Autor.objects.all()]
+    autor = forms.ModelChoiceField(
+        queryset=Autor.objects.all(),
+        label="Autor",
+        empty_label="Seleccione un autor" 
+    )
 
-    identif_autor = forms.ChoiceField(label='Autor', choices=CHOICES, required=True) 
+    identif_autor = forms.ChoiceField(label='Autor', choices=autor, required=True) 
     
     class Meta: 
         model = Autor 
-        fields = [] 
+        fields = '__all__' 
       
 class FormularioLibros(forms.ModelForm): 
   

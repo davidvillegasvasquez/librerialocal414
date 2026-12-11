@@ -28,10 +28,22 @@ SECRET_KEY = os.environ.get('CLAVE')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['localhost', '127.0.0.1', '0.0.0.0', '192.168.50.106', '192.168.50.190', '192.168.50.1']
+ALLOWED_HOSTS = ['.localhost', 'localhost', '127.0.0.1', '0.0.0.0', '192.168.50.106', '192.168.50.190', '192.168.50.1']
 
 # Application definition
-INSTALLED_APPS = [
+SHARED_APPS = [
+    'django_tenants',  # Obligatorio
+    'clientes',  
+    'django.contrib.contenttypes',
+    'django.contrib.auth',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+    'django.contrib.admin',
+    'usuarios',
+]
+
+TENANT_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -39,7 +51,9 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.sites',
     'django.contrib.staticfiles', 
+    'usuarios',
     'catalogo.apps.ConfiguracionDeCatalogo', 
+    #'catalogo',
     'formtools', 
     'rest_framework',
     'rest_framework.authtoken',
@@ -56,7 +70,12 @@ INSTALLED_APPS = [
     'slippers', 
 ]
 
+INSTALLED_APPS = list(SHARED_APPS) + [
+    app for app in TENANT_APPS if app not in SHARED_APPS
+]
+
 MIDDLEWARE = [
+    'django_tenants.middleware.main.TenantMainMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -68,7 +87,9 @@ MIDDLEWARE = [
     'allauth.account.middleware.AccountMiddleware',
 ]
 
-AUTH_USER_MODEL = 'catalogo.CustomUser'
+TENANT_MODEL = "clientes.Client"
+TENANT_DOMAIN_MODEL = "clientes.Domain"
+AUTH_USER_MODEL = 'usuarios.CustomUser'
 
 ROOT_URLCONF = 'librerialocal.urls'
 TEMPLATES = [
@@ -94,10 +115,21 @@ WSGI_APPLICATION = 'librerialocal.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': 'django_tenants.postgresql_backend',
+        'NAME': os.environ.get('DB_NAME'),
+        'USER': os.environ.get('DB_USER'),
+        'PASSWORD': os.environ.get('DB_PASS'),
+        'HOST': os.environ.get('DB_HOST'),
+        'PORT': os.environ.get('DB_PORT'),
+        'OPTIONS': {
+            'sslmode': 'require', # Layerbase requiere conexiones seguras SSL
+        },
     }
 }
+
+DATABASE_ROUTERS = (
+    'django_tenants.routers.TenantSyncRouter',
+)
 
 # Password validation
 # https://docs.djangoproject.com/en/4.1/ref/settings/#auth-password-validators
