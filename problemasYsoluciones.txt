@@ -408,7 +408,7 @@ MIDDLEWARE = [
 
     ***
 
-En mi proyecto django-tenants en desarrollo, con usuarios personalizados (class CustomUser(AbstractUser)) con correo como nombre, y models.py en la app "usuarios" dedicada para ellos, y totalmente aislados por tenants, y base de datos postgresql limpia alojada en Layerbase lista a estrenar, cuando corro el servidor de desarrollo y en la aplicacon 'catalogo' por primera vez y voy a un enlace que me llevará a un formulario multipasos para hacer una consulta, me arroja el siguiente error:
+En mi proyecto django-tenants en desarrollo, con usuarios personalizados (class CustomUser(AbstractUser)) con correo como nombre, y models.py en la app "usuarios" dedicada para ellos, y totalmente aislados por tenants, y base de datos postgresql limpia alojada en Layerbase lista a estrenar, cuando corro el servidor de desarrollo y en la aplicacion 'catalogo' por primera vez y voy a un enlace que me llevará a un formulario multipasos para hacer una consulta, me arroja el siguiente error:
 
 Internal Server Error: /catalogo/
 Traceback (most recent call last):
@@ -625,7 +625,8 @@ En tu log ocurren dos errores distintos, pero el segundo es el que impide cargar
 
 Este error ocurre al renderizar la plantilla en /catalogo/formChoiceFieldAutorYsusLibrosFormTools/. Django intenta iterar sobre las opciones (self.choices) de un campo de selección (Select), pero en lugar de recibir un queryset o una lista de tuplas, recibe un objeto ModelChoiceField completo.
 Causas más comunes en forms.py y cómo corregirlas:
-• Caso A: Asignaste un ModelChoiceField al atributo .choices del campo o del widget.python
+• Caso A: Asignaste un ModelChoiceField al atributo .choices del campo o del widget.
+python
 # ❌ INCORRECTO (Causa exacta del error)
 self.fields['autor'].choices = forms.ModelChoiceField(queryset=Autor.objects.all())
 # O en el widget:
@@ -633,15 +634,18 @@ self.fields['autor'].widget.choices = forms.ModelChoiceField(queryset=Autor.obje
 
 # ✅ CORRECTO (Asigna el queryset, no el campo)
 self.fields['autor'].queryset = Autor.objects.all()
+
 • Caso B: Usaste forms.ChoiceField en lugar de forms.ModelChoiceField.
-Si declaraste el campo como ChoiceField pero le pasaste un ModelChoiceField o un queryset sin convertirlo a tuplas (id, nombre):python
+Si declaraste el campo como ChoiceField pero le pasaste un ModelChoiceField o un queryset sin convertirlo a tuplas (id, nombre):
+python
 # ❌ INCORRECTO
 autor = forms.ChoiceField(choices=forms.ModelChoiceField(...))
 
 # ✅ CORRECTO
 autor = forms.ModelChoiceField(queryset=Autor.objects.all())
 • Caso C: En un SessionWizardView (FormTools) estás modificando el campo dinámicamente en get_form().
-Si filtras los libros según el autor elegido en el paso anterior dentro de get_form(self, step=None, data=None, files=None):python
+Si filtras los libros según el autor elegido en el paso anterior dentro de get_form(self, step=None, data=None, files=None):
+python
 # ✅ CORRECTO dentro de get_form() en el Wizard
 if step == '1':  # El paso donde muestras los libros
     autor_id = self.get_cleaned_data_for_step('0')['autor'].id
@@ -655,3 +659,185 @@ Si vuelve a ocurrirte en un tenant nuevo:
 • Verifica que catalogo esté dentro de TENANT_APPS (y no solo en SHARED_APPS) en tu settings.py.
 • Ejecuta python manage.py migrate_schemas para asegurar que las tablas de catalogo se creen en el esquema del tenant y no en public.
 
+    ***
+
+En mi proyecto django-tenants en desarrollo, con usuarios personalizados (class CustomUser(AbstractUser)) con correo como nombre, y models.py en la app "usuarios" dedicada para ellos, y totalmente aislados por tenants, y base de datos postgresql limpia alojada en Layerbase lista a estrenar, cuando corro el servidor de desarrollo y en la aplicacion 'catalogo' por primera vez y voy a un enlace que me llevará a un formulario Inlineformset para hacer una consulta, me arroja el siguiente error:
+
+Page not found (404)
+No Autor matches the given query.
+Request Method:	GET
+Request URL:	http://ucla.localhost:8000/catalogo/navAutoresYsusLibrosConInlineformset/?autor_id=1
+Raised by:	catalogo.views.navAutorYsusLibrosInlienformset
+
+Como solucionarlo ?
+
+El error 404 (No Autor matches the given query) ocurre porque estás intentando cargar el formulario del autor con id=1 (?autor_id=1), pero como acabas de estrenar la base de datos en Layerbase, la tabla de autores del tenant ucla está completamente vacía.
+Al usar get_object_or_404(Autor, id=autor_id) en tu vista, Django detiene la ejecución y lanza el error 404 al no encontrar ese registro en el esquema de ucla.
+Aquí tienes las dos formas de solucionarlo (lo ideal es aplicar ambas):
+
+1. Solución inmediata: Crear datos en el esquema del tenant (ucla)
+
+Como usas django-tenants, recuerda que cada inquilino tiene sus propias tablas aisladas. Aunque hayas creado datos en el esquema public, el subdominio ucla.localhost busca en su propio esquema.
+1. Crea un superusuario específico para ese tenant desde la terminal:bash
+python manage.py create_tenant_superuser --schema=ucla
+2. Entra al panel de administración de ese inquilino en tu navegador: http://ucla.localhost
+3. Crea al menos un registro en el modelo Autor (como la base está limpia, automáticamente tomará el id=1).
+4. Vuelve a recargar tu enlace ?autor_id=1.
+
+2. Solución definitiva en código: Manejar bases de datos vacías en tu vista
+
+Si el enlace de tu menú apunta fijo a ?autor_id=1, volverá a fallar cada vez que crees un tenant nuevo y vacío. Haz que tu vista en catalogo/views.py sea tolerante a tablas vacías:
+python
+from django.shortcuts import render, redirect
+from django.contrib import messages
+from .models import Autor
+# importa tu formset aquí
+
+def navAutorYsusLibrosInlienformset(request):
+    autor_id = request.GET.get('autor_id')
+    
+    # Buscamos el autor solicitado; si no existe, tomamos el primero disponible
+    autor = Autor.objects.filter(id=autor_id).first() or Autor.objects.first()
+    
+    # Si la base de datos del tenant aún no tiene ningún autor registrado
+    if not autor:
+        messages.warning(request, "No hay autores registrados en este catálogo todavía. Crea uno primero.")
+        return redirect('url_para_crear_autor')  # Cambia esto por el name de tu vista de creación
+
+    # Aquí continúa tu lógica normal con el inlineformset usando 'autor'
+    # formset = LibroInlineFormSet(instance=autor)
+    ...
+
+Verifica también tu enlace en el template
+
+Si tienes un botón o enlace en tu HTML escrito así:
+html
+<!-- Evita quemar el ID 1 si puede no existir -->
+<a href="{% url 'nombre_de_tu_url' %}?autor_id=1">Ver libros</a>
+Si la tabla está vacía, lo recomendable es ocultar ese enlace en la plantilla o redirigir a la creación del primer autor cuando no existan registros en el esquema actual.
+
+    ***
+
+En mi proyecto django-tenants en desarrollo, con usuarios personalizados (class CustomUser(AbstractUser)) con correo como nombre, y models.py en la app "usuarios" dedicada para ellos, y totalmente aislados por tenants, y base de datos postgresql limpia alojada en Layerbase lista a estrenar, cuando corro el servidor de desarrollo y abro admin desde el usuario raíz publico en http://localhost:8000/catalogo/ todo se ve bien excepto que cuando hago logout aparece el error:
+Traceback (most recent call last):
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg2.errors.UndefinedTable: relation "catalogo_libro" does not exist
+LINE 1: SELECT COUNT(*) AS "__count" FROM "catalogo_libro"
+                                          ^
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/handlers/base.py", line 198, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/librerialocal/catalogo/views.py", line 22, in inicio
+    num_libros=Libro.objects.all().count()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/models/query.py", line 610, in count
+    return self.query.get_count(using=self.db)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/models/sql/query.py", line 656, in get_count
+    return obj.get_aggregation(using, {"__count": Count("*")})["__count"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/models/sql/query.py", line 638, in get_aggregation
+    result = compiler.execute_sql(SINGLE)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/models/sql/compiler.py", line 1624, in execute_sql
+    cursor.execute(sql, params)
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 122, in execute
+    return super().execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/utils.py", line 94, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+django.db.utils.ProgrammingError: relation "catalogo_libro" does not exist
+LINE 1: SELECT COUNT(*) AS "__count" FROM "catalogo_libro"
+                                          ^
+Se sugirió como solución establecer LOGOUT_REDIRECT_URL = '/admin/login/' en settings.py y funcioná, pero esto hará lo mismo con el sistema de logeo de usuarios que hice con allauth y su interface allauth-ui ?, puesto que lo menos que quiero es que un usuario normal acceda al admin.
+
+Sí, establecer LOGOUT_REDIRECT_URL = '/admin/login/' afectará directamente a django-allauth, enviando a todos tus usuarios normales a la pantalla del administrador de Django cada vez que inicien sesión. Aunque un usuario normal sin el permiso is_staff no podrá entrar al panel de administración, verá una pantalla de error o un formulario de admin que no le corresponde.
+
+Por qué ocurre este error en django-tenants
+
+El error ProgrammingError: relation "catalogo_libro" does not exist ocurre por una mezcla de enrutamiento de esquemas y redirecciones por defecto:
+1. Esquema public vs. tenant: En django-tenants, el dominio raíz (localhost:8000) apunta al esquema public. Las tablas de tus apps de negocio (como catalogo) solo existen dentro de los esquemas de los tenants, no en el esquema public.
+2. La redirección al hacer logout: Cuando cierras sesión en el admin desde el dominio raíz, Django busca la variable LOGOUT_REDIRECT_URL. Como no la tienes definida (o apunta a /), te redirige a la raíz del esquema public, que a su vez está enrutada hacia la vista inicio de tu app catalogo.
+3. La consulta fallida: La vista inicio intenta ejecutar Libro.objects.all().count() sobre el esquema public, donde la tabla catalogo_libro no existe.
+
+Cómo solucionarlo sin romper Allauth
+
+Tienes tres formas de resolver esto de manera limpia y profesional. La mejor opción para tu arquitectura es la primera, combinada con la tercera.
+
+1. Separar las URLs del esquema public de las de los tenants (Recomendado)
+
+django-tenants permite definir un archivo de rutas exclusivo para el dominio público mediante PUBLIC_SCHEMA_URLCONF. De esta forma, localhost:8000/catalogo/ ni siquiera existirá en el esquema público, evitando que intente consultar tablas de tenants.
+1. Crea un archivo urls_public.py junto a tu urls.py principal:python
+# urls_public.py
+from django.contrib import admin
+from django.urls import path
+from django.views.generic import TemplateView
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    # Una landing page pública o redirección limpia para la raíz
+    path('', TemplateView.as_view(template_name='public_home.html'), name='public_home'),
+]
+2. En tu settings.py, indica a django-tenants qué archivo usar para el esquema público:python
+ROOT_URLCONF = 'tu_proyecto.urls'
+PUBLIC_SCHEMA_URLCONF = 'tu_proyecto.urls_public'
+
+2. Configurar LOGOUT_REDIRECT_URL en lugar de LOGIN_REDIRECT_URL
+
+El problema ocurre al salir (logout), no al entrar (login). Si quieres que al cerrar sesión (tanto en el admin como en allauth) el usuario vaya a una ruta segura que no consulte modelos de tenants:
+python
+# settings.py
+# Para donde van los usuarios de allauth al iniciar sesión (dentro de su tenant)
+LOGIN_REDIRECT_URL = '/catalogo/' 
+
+# Para donde van TODOS al cerrar sesión (una vista que no haga consultas a tablas de tenant)
+LOGOUT_REDIRECT_URL = '/accounts/login/'  # O una ruta pública como '/' si aplicas el paso 1
+(Nota: Si usas django-allauth, esta librería también respeta ACCOUNT_LOGOUT_REDIRECT_URL si quieres diferenciarlo del logout del admin).
+
+3. Personalizar el AdminSite únicamente para el logout del admin
+
+Si quieres que solo el logout del panel de administración redirija a /admin/login/ sin tocar las configuraciones globales que usa allauth, puedes sobrescribir el atributo logout_template o definir la redirección directamente en el urls.py antes de cargar las rutas del admin:
+python
+# urls.py (o urls_public.py)
+from django.contrib import admin
+from django.urls import path
+
+# Esto afecta ÚNICAMENTE al botón "Cerrar sesión" del panel de administración
+admin.site.logout_url = '/admin/login/' 
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    # ... resto de tus rutas
+]
+(En versiones recientes de Django 4.2 / 5.x, el logout del admin es una petición POST; si admin.site.logout_url no surte efecto en tu versión exacta, asegúrate de pasar extra_context={'next_page': '/admin/login/'} o usar PUBLIC_SCHEMA_URLCONF).
+
+Resumen de configuración ideal para tu settings.py
+
+python
+# Enrutamiento aislado
+ROOT_URLCONF = 'librerialocal.urls'
+PUBLIC_SCHEMA_URLCONF = 'librerialocal.urls_public'
+
+# Redirecciones seguras para Allauth (dentro de los subdominios/tenants)
+LOGIN_REDIRECT_URL = '/catalogo/'
+ACCOUNT_LOGOUT_REDIRECT_URL = '/accounts/login/'
+    

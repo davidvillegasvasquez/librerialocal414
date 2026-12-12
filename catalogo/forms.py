@@ -70,7 +70,7 @@ class FormularioAutor(forms.ModelForm):
         empty_label="Seleccione un autor" 
     )
 
-    identif_autor = forms.ChoiceField(label='Autor', choices=autor, required=True) 
+    identif_autor = forms.ModelChoiceField(queryset=Autor.objects.all(), label='Autor') 
     
     class Meta: 
         model = Autor 
@@ -83,7 +83,7 @@ class FormularioLibros(forms.ModelForm):
         super(FormularioLibros, self).__init__(*args, **kwargs) 
 
         if choice is not None: 
-            self.fields['sus_libros'] = forms.ChoiceField(choices=choice) 
+            self.fields['sus_libros'] = forms.ModelChoiceField(queryset=Libro.objects.all()) 
     
     class Meta: 
         model = Libro 
