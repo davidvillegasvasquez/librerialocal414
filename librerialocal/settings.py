@@ -172,10 +172,10 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 SESSION_SAVE_EVERY_REQUEST = False
 
 # Redirect to home URL after login (Default redirects to /accounts/profile/)
-LOGIN_REDIRECT_URL = '/catalogo/'
+LOGIN_REDIRECT_URL = '/'
 
 # settings.py
-LOGOUT_REDIRECT_URL = '/admin/login/'  # or any other appropriate URL
+LOGOUT_REDIRECT_URL = '/'  # or any other appropriate URL
 
 DATE_INPUT_FORMATS = ['%d/%m/%Y', '%Y-%m-%d']
 

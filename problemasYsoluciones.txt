@@ -841,3 +841,64 @@ PUBLIC_SCHEMA_URLCONF = 'librerialocal.urls_public'
 LOGIN_REDIRECT_URL = '/catalogo/'
 ACCOUNT_LOGOUT_REDIRECT_URL = '/accounts/login/'
     
+    ***
+
+Se me presenta este error al salir de el admin del tenant publico en mi proyecto django-tenants con usuarios aislados por tenants y django-allauth para las cuentas de los usuarios: site-packages/django/template/loader.py", line 47, in select_template raise TemplateDoesNotExist(", ".join(template_name_list), chain=chain) django.template.exceptions.TemplateDoesNotExist: public_home.html. Cómo solucionarlo ?
+
+El error ocurre porque al cerrar sesión en el admin, Django te redirige a la ruta raíz (/) del tenant público, la cual intenta cargar la plantilla public_home.html que aún no existe en tu carpeta de templates.
+Al usar django-tenants, el dominio principal (esquema public) tiene su propio archivo de rutas (PUBLIC_SCHEMA_URLCONF), separado de los tenants. Cuando sales de /admin/, Django busca LOGOUT_REDIRECT_URL (que por defecto apunta a /), cae en la vista raíz del esquema público y falla al no encontrar public_home.html.
+Tienes tres formas de solucionarlo según lo que quieras mostrar al salir:
+
+Opción 1: Crear la plantilla faltante (Recomendado si tendrás una landing page)
+
+Si tu tenant público servirá como página de inicio o presentación del sistema, simplemente crea el archivo HTML en la ruta configurada en TEMPLATES['DIRS'].
+1. Verifica tu settings.py para confirmar dónde busca Django los templates globales:python
+TEMPLATES = [
+    {
+        'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        'DIRS': [BASE_DIR / 'templates'], # <-- Esta ruta
+        'APP_DIRS': True,
+        # ...
+    },
+]
+2. Crea el archivo templates/public_home.html con una estructura básica (por ejemplo, un enlace para volver a entrar al admin):html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Inicio - Sistema</title>
+</head>
+<body>
+    <h1>Sesión cerrada correctamente</h1>
+    <a href="/admin/">Iniciar sesión nuevamente</a>
+</body>
+</html>
+
+Opción 2: Redirigir el cierre de sesión directamente al login
+
+Si el esquema público solo se usa para administrar tenants y no necesita una página pública, cambia la redirección al cerrar sesión para que vuelva al formulario de acceso.
+Agrega o modifica estas variables en tu settings.py:
+python
+# Redirige al login del admin al cerrar sesión
+LOGOUT_REDIRECT_URL = '/admin/login/'
+
+# Si usas django-allauth para manejar el logout globalmente, agrega también:
+ACCOUNT_LOGOUT_REDIRECT_URL = '/admin/login/'
+(Nota: Si tienes usuarios aislados por tenants con django-allauth en TENANT_APPS y el admin público usa el sistema estándar de Django, LOGOUT_REDIRECT_URL será el que controle la salida del admin público).
+
+Opción 3: Cambiar la vista raíz en tus URLs públicas
+
+Revisa el archivo definido en PUBLIC_SCHEMA_URLCONF en tu settings.py (usualmente urls_public.py). Allí encontrarás la vista que está pidiendo public_home.html.
+Puedes cambiar esa ruta raíz (path('', ...)) para que redirija automáticamente al panel de administración:
+python
+# urls_public.py
+from django.contrib import admin
+from django.urls import path
+from django.views.generic import RedirectView
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    # Redirige '/' directamente a '/admin/' en lugar de buscar public_home.html
+    path('', RedirectView.as_view(url='/admin/', permanent=False)),
+]
+¿Cuál elegir? Si el dominio público es solo para ti como superadministrador, aplica la Opción 3; así nunca verás un error 404 o de plantilla al entrar a la raíz del dominio principal.
