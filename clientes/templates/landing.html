@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Inicio - Sistema</title>
+</head>
+<body>
+    <h1>Esta es la pagina landing page del proyecto</h1>
+
+    <h1>Selecciona tu espacio</h1>
+     <p>Con fines didactico en desarrollo: en producción conviene reemplazar esta lista abierta por un formulario donde el usuario escriba el identificador o correo de su empresa y lo redirijas al subdominio correspondiente.</p>
+        <ul>
+            {% for tenant in tenants %}
+            <li>
+                <a href="{{ tenant.url }}">{{ tenant.name }}</a>
+            </li>
+            {% empty %}
+            <li>No hay espacios disponibles todavía.</li>
+            {% endfor %}
+        </ul>
+     
+    <a href="http://localhost:8000/admin/login/?next=/admin/">Ir a admin de root</a>
+</body>
+</html>

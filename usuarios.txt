@@ -7,5 +7,5 @@ email:superucla@correo.com
 password:superucla123
 
 superusuario tenant yacambu:
-email:superyacambu
+email:superyacambu@correo.com
 password:superyacambu123

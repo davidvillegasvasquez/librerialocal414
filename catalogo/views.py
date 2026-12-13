@@ -587,3 +587,45 @@ class UsuarioDeleteView(DeleteView):
     model = get_user_model()
     template_name = 'confirmarBorrarUsuario.html' # Plantilla de confirmación
     success_url = reverse_lazy('vistaHome')
+
+from django.shortcuts import render
+
+# Create your views here.
+
+from django_tenants.utils import (
+    get_public_schema_name,
+    get_tenant_domain_model,
+    schema_context,
+)
+
+#vista para la pagina de aterrizaje:
+
+def landing_page(request):
+    Domain = get_tenant_domain_model()
+    public_schema = get_public_schema_name()
+
+    with schema_context(public_schema):
+        domains = list(
+            Domain.objects.select_related("tenant")
+            .exclude(tenant__schema_name=public_schema)
+            .filter(is_primary=True)
+            .order_by("tenant__name")
+        )
+
+    scheme = "https" if request.is_secure() else "http"
+    port = request.get_port()
+    default_port = (scheme == "http" and port == "80") or (
+        scheme == "https" and port == "443"
+    )
+    port_suffix = "" if default_port else f":{port}"
+
+    tenants = [
+        {
+            "name": domain.tenant.name,
+            "schema": domain.tenant.schema_name,
+            "url": f"{scheme}://{domain.domain}{port_suffix}/",
+        }
+        for domain in domains
+    ]
+
+    return render(request, "public_home.html", {"tenants": tenants})

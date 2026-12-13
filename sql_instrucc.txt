@@ -1,0 +1,43 @@
+En django-tenants, el registro maestro de todos los clientes/inquilinos siempre vive en el esquema público. Asumiendo que tu app se llama clientes y tu modelo se llama Client, la consulta para listar todos los tenants no públicos es:
+
+SELECT * 
+FROM public.clientes_client 
+WHERE schema_name != 'public';
+
+(Nota: Reemplaza clientes_client por <nombre_de_tu_app>_<nombre_de_tu_modelo_tenant> en minúsculas).
+
+
+-Consulta sql para listar todos los usuario de un tenant no público en particular:
+
+En django-tenants, cada tenant no público vive en su propio esquema (schema) de PostgreSQL, por lo que para consultar sus usuarios debes apuntar directamente al esquema de ese tenant (o cambiar el search_path de la sesión).
+
+1. Consulta directa prefijando el esquema
+
+Si conoces el schema_name del tenant (por ejemplo, empresa_a) y el nombre de tu tabla de usuarios personalizados (por ejemplo, users_customuser o auth_user), ejecuta:
+sql
+SELECT * FROM empresa_a.users_customuser;
+
+2. Cambiando el search_path (útil si harás varias consultas)
+
+Si estás conectado a la base de datos por consola (psql) o un cliente SQL y quieres trabajar dentro de ese tenant:
+sql
+SET search_path TO empresa_a, public;
+SELECT * FROM users_customuser;
+
+¿Cómo averiguar el schema_name y el nombre exacto de la tabla?
+
+• Obtener el schema_name del tenant (desde el esquema public, reemplazando customers_client por el nombre de tu modelo de Tenant):sql
+SELECT id, name, schema_name FROM public.customers_client;
+• Verificar el nombre de tu tabla de usuarios dentro de ese esquema:sql
+SELECT table_name 
+FROM information_schema.tables 
+WHERE table_schema = 'empresa_a' 
+  AND table_name LIKE '%user%';
+
+Nota: Si el schema_name contiene mayúsculas o caracteres especiales, debes encerrarlo entre comillas dobles en la consulta: SELECT * FROM "Empresa_A".users_customuser;.
+
+Para el tenant público se antepone public. Sería:
+SELECT * FROM public.<nombre_app>_<nombre_modelo_usuario>;
+
+Es decir, para mi caso:
+SELECT * FROM public.usuarios_customuser;

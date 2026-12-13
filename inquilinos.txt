@@ -2,7 +2,7 @@ Tabla core_client:
 tenant_id   schema_name   name     create_on
 1           public        root     
 2           ucla          Ucla          
-4           yacambu       Yacambu
+3           yacambu       Yacambu
 
 Tabla core_domain:
 domain_id      domain           is_primary  tenant_id
@@ -26,5 +26,10 @@ Creando superusuarios:
 1)Comando para crear superusuario público para root:
 python manage.py create_tenant_superuser --schema=public
 
-2)Comando para crear superusuario del primer tenant(id=2):
+2)Comando para crear superusuario del primer tenant privado(tenant_id=2):
 python manage.py create_tenant_superuser --schema=ucla
+
+3)Comando para crear superusuario del segundo tenant privado(tenant_id=3):
+python manage.py create_tenant_superuser --schema=yacambu
+
+

@@ -1,0 +1,675 @@
+En mi proyecto django-tenants, con usuarios personalizados (class CustomUser(AbstractUser)) con correo como nombre en la app "usuarios" dedicada para ellos, y totalmente aislados por tenants, y base de datos postgresql limpia alojada en Layerbase lista a estrenar, cuando hago la primera migración manage.py makemigrations clientes, ocurre el siguiente error:
+ Traceback (most recent call last):
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg2.errors.UndefinedTable: relation "catalogo_autor" does not exist
+LINE 1: ...tor"."nacimiento", "catalogo_autor"."muerte" FROM "catalogo_...
+                                                             ^
+...
+
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+django.db.utils.ProgrammingError: relation "catalogo_autor" does not exist
+LINE 1: ...tor"."nacimiento", "catalogo_autor"."muerte" FROM "catalogo_.... Cómo arreglarlo ?
+
+Solución:
+El error ocurre porque estás ejecutando una consulta a la base de datos (Autor.objects.all()) a nivel de clase dentro de catalogo/forms.py.
+Cuando ejecutas cualquier comando manage.py (incluyendo makemigrations), Django revisa tus URLs, importa tus vistas y lee tus formularios antes de tocar la base de datos. Al leer FormularioAutor, intenta evaluar CHOICES ejecutando la consulta en una tabla (catalogo_autor) que todavía no existe porque la base de datos está limpia. Además, en django-tenants, hacer consultas en tiempo de importación falla porque aún no se ha definido un esquema/tenant activo (y dejaría las opciones congeladas en memoria sin actualizarse cuando crees nuevos autores).
+
+Solución
+
+Debes mover la consulta dentro del método __init__ del formulario o usar directamente un ModelChoiceField para que la consulta se ejecute únicamente cuando un usuario abra el formulario, y no cuando Django arranca.
+Abre el archivo catalogo/forms.py (alrededor de la línea 64) y aplica una de estas dos opciones:
+
+Opción 1: Usar ModelChoiceField (Recomendada)
+
+Si ese campo es para seleccionar un autor de la base de datos, Django ya tiene un campo especializado que gestiona el queryset de forma dinámica y segura para tenants:
+python
+class FormularioAutor(forms.ModelForm):
+    # Reemplaza tu campo actual que usa CHOICES por esto:
+    autor = forms.ModelChoiceField(
+        queryset=Autor.objects.all(),
+        label="Autor",
+        empty_label="Seleccione un autor"
+    )
+
+    class Meta:
+        model = TuModelo
+        fields = '__all__'
+(Nota: Para que se muestre como "Nombre, Apellido", asegúrate de que el método __str__ de tu modelo Autor devuelva f'{self.nombre}, {self.apellido}').
+
+Opción 2: Cargar las choices dentro de __init__
+
+Si necesitas mantener estrictamente la lista de tuplas CHOICES en un ChoiceField normal, cárgala dinámicamente al instanciar el formulario:
+python
+class FormularioAutor(forms.ModelForm):
+    # Define el campo sin ejecutar la consulta aquí arriba
+    tu_campo = forms.ChoiceField(choices=[])
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # La consulta se ejecuta solo al crear el formulario (ya dentro de un tenant)
+        self.fields['tu_campo'].choices = [
+            (choice.pk, f'{choice.nombre}, {choice.apellido}') 
+            for choice in Autor.objects.all()
+        ]
+
+Siguientes pasos para tus migraciones
+
+Una vez corregido catalogo/forms.py, guarda el archivo y ejecuta las migraciones en el orden correcto para django-tenants:
+1. Crea los archivos de migración:bash
+python manage.py makemigrations
+2. Aplica primero las migraciones compartidas (SHARED_APPS, donde está tu app clientes):bash
+python manage.py migrate_schemas --shared
+3. Luego crea tu tenant público/inicial y ejecuta las migraciones de los tenants (TENANT_APPS, donde están usuarios y catalogo).
+
+    ***
+
+En mi proyecto django-tenants, con usuarios personalizados (class CustomUser(AbstractUser)) en la app usuarios dedicada paraellos, y totalmente aislados por tenants, y base de datos postgresql limpia alojada en Layerbase lista a estrenar, al crear el primer tenant de debe ser el público con python manage.py create_tenant --schema_name=public --name="root" --domain-domain=localhost --domain-is_primary=True, la terminal no envió ningun mensaje al crearlo, en cambio el resto de tenant al crearlos con python manage.py create_tenant --schema_name=ucla --name="Ucla" --domain-domain=ucla.localhost --domain-is_primary=True indico migraciones de diversos tipos en la terminal. Este comportamiento es normal ?
+
+Sí, ese comportamiento es completamente normal.
+En django-tenants, el esquema public tiene un tratamiento especial frente al resto de los esquemas de tus clientes (como ucla):
+
+1. ¿Por qué public no mostró migraciones?
+
+El esquema public existe de forma nativa en PostgreSQL desde el momento en que se crea la base de datos.
+• Cuando ejecutas create_tenant para public, django-tenants detecta que el esquema ya existe en PostgreSQL y se limita únicamente a insertar el registro de ese tenant y su dominio (localhost) en las tablas correspondientes.
+• Importante: Las tablas de SHARED_APPS (y las de TENANT_APPS si también las incluiste en las compartidas) no se crean automáticamente con create_tenant para el esquema público. Para crearlas en public, debes ejecutar explícitamente:bash
+python manage.py migrate_schemas --shared
+(Si aún no lo has ejecutado, hazlo ahora para asegurar que las tablas base y de gestión de tenants existan correctamente).
+
+2. ¿Por qué el resto de los tenants sí muestran migraciones?
+
+Cuando creas un tenant nuevo (como ucla), su esquema no existe en PostgreSQL. Al ejecutar create_tenant:
+1. django-tenants crea el nuevo esquema (CREATE SCHEMA ucla;).
+2. Automáticamente dispara las migraciones de todas tus TENANT_APPS (incluyendo tu app usuarios con CustomUser) dentro de ese nuevo esquema para dejarlo listo para usar. Por eso ves toda la salida de migraciones en la terminal.
+
+Punto clave sobre tu configuración de CustomUser
+
+Como mencionaste que tus usuarios están totalmente aislados por tenants:
+• Asegúrate de que la app usuarios esté únicamente en TENANT_APPS (y no en SHARED_APPS).
+• Ten en cuenta que, con este aislamiento total, los usuarios creados dentro de ucla solo existirán en ese esquema. Si intentas iniciar sesión en el dominio localhost (esquema public), no encontrarás esos usuarios a menos que crees un superusuario específico para el esquema público usando python manage.py create_tenant_superuser (seleccionando public).
+
+    ***
+
+En mi proyecto django-tenants en desarrollo, con usuarios personalizados (class CustomUser(AbstractUser)) con correo como nombre, y models.py en la app "usuarios" dedicada para ellos, y totalmente aislados por tenants, y base de datos postgresql limpia alojada en Layerbase lista a estrenar, cuando voy a crear el primer superusuario, en este caso para el primer tenant que es público con nombre de esquema "public" con el comando python manage.py create_tenant_superuser --schema=public, al introducir el correo electrónico como primer dato que me pide, ocurre el siguiente error:
+
+Traceback (most recent call last):
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg2.errors.UndefinedTable: relation "usuarios_customuser" does not exist
+LINE 1: ...."email", "usuarios_customuser"."creador_id" FROM "usuarios_...
+                                                             ^ 
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+...File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+django.db.utils.ProgrammingError: relation "usuarios_customuser" does not exist
+LINE 1: ...."email", "usuarios_customuser"."creador_id" FROM "usuarios_...
+                                                             ^
+
+Para solucionarlo me indicaron que registrara la aplicación usuarios tanto en SHARED_APPS como en TENANT_APPS, pero sigue mostrando el mismo error luego de hacer la migraciones correspondientes, aplicara python manage.py migrate_schemas --shared --fake-initial si la tabla de usuarios no se ha creado en el esquema public, pero sigue sin ser creada la tabla. Cómo solucionarlo ?
+
+El problema ocurre porque la bandera --fake-initial le dice a Django que finja que las tablas ya fueron creadas en PostgreSQL sin ejecutar el SQL real, además de que el esquema public en django-tenants tiene un comportamiento particular si usuarios no estaba configurada desde el inicio.
+Para solucionarlo y crear la tabla usuarios_customuser en el esquema public, sigue estos pasos:
+
+1. Revisa la configuración en settings.py
+
+Para que cada tenant tenga usuarios totalmente aislados (incluido el esquema public si necesitas entrar al admin global), la configuración debe verse así:
+• SHARED_APPS: Incluye tu app de tenants (ej. clientes), django.contrib.contenttypes, django.contrib.auth, usuarios, etc.
+• TENANT_APPS: Incluye django.contrib.contenttypes, django.contrib.auth, usuarios, y las demás apps de tu negocio.
+• AUTH_USER_MODEL: Asegúrate de que apunte a 'usuarios.CustomUser'.
+(Nota: Si el tenant public solo lo usas para administrar los otros tenants y no necesitas que el superusuario de public esté aislado, lo más limpio en django-tenants es poner usuarios solo en TENANT_APPS y crear los superusuarios únicamente dentro de los tenants de clientes, no en public. Si sí necesitas superusuario en public, mantenla en ambas listas).
+
+2. Limpia las migraciones falsas y crea la tabla real
+
+Como la base de datos en Layerbase está recién estrenada y limpia, lo más rápido y seguro es revertir el registro falso de migraciones de la app usuarios en el esquema public y aplicarla de verdad:
+1. Asegúrate de tener el archivo de migración creado:bash
+python manage.py makemigrations usuarios
+2. Deshaz el registro falso de migraciones solo para usuarios en public:bash
+python manage.py migrate_schemas --schema=public usuarios zero --fake
+(Esto borra el historial en django_migrations del esquema public para que Django sepa que la tabla aún no existe).
+3. Ejecuta la migración real (sin --fake ni --fake-initial) en public:bash
+python manage.py migrate_schemas --schema=public
+
+3. Verifica que el tenant public exista en la base de datos
+
+Antes de correr create_tenant_superuser, django-tenants exige que exista un registro en tu modelo de Tenant cuyo schema_name sea 'public'. Si aún no lo has creado, hazlo desde el shell (python manage.py shell):
+python
+from tu_app_tenants.models import Client, Domain # Ajusta los nombres a tus modelos
+
+tenant = Client(schema_name='public', name='Public Tenant')
+tenant.save()
+
+domain = Domain()
+domain.domain = 'localhost' # O tu dominio en desarrollo
+domain.tenant = tenant
+domain.is_primary = True
+domain.save()
+
+4. Crea el superusuario
+
+Ahora que la tabla usuarios_customuser ya existe físicamente en el esquema public y el registro del tenant está creado, ejecuta:
+bash
+python manage.py create_tenant_superuser --schema=public
+
+    ***
+
+En mi proyecto django-tenants en desarrollo, con usuarios personalizados (class CustomUser(AbstractUser)) con correo como nombre, y models.py en la app "usuarios" dedicada para ellos, y totalmente aislados por tenants, y base de datos postgresql limpia alojada en Layerbase lista a estrenar, cuando voy a correr el servidor de desarrollo en mi pc ubuntu con python manage.py runserver, me sale el siguiente error:
+
+Exception in thread django-main-thread:
+Traceback (most recent call last):
+...
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/servers/basehttp.py", line 51, in get_internal_wsgi_application
+    raise ImproperlyConfigured(
+django.core.exceptions.ImproperlyConfigured: WSGI application 'librerialocal.wsgi.application' could not be loaded; Error importing module.
+Cómo solucionarlo ?
+
+El error ocurre porque te falta una coma (,) en la lista MIDDLEWARE de tu archivo settings.py, lo que provoca que Python concatene dos cadenas de texto en una sola.
+La línea clave del traceback lo muestra claramente:
+ModuleNotFoundError: No module named 'django_tenants.middleware.main.TenantMainMiddlewaredjango'
+
+Cómo solucionarlo
+
+1. Abre tu archivo librerialocal/settings.py.
+2. Busca la configuración MIDDLEWARE.
+3. Verás algo como esto (sin la coma al final de la primera línea):
+python
+MIDDLEWARE = [
+    'django_tenants.middleware.main.TenantMainMiddleware'  # <-- AQUÍ FALTA LA COMA
+    'django.middleware.security.SecurityMiddleware',
+    # ... resto de middlewares
+
+    ***
+
+En mi proyecto django-tenants en desarrollo, con usuarios personalizados (class CustomUser(AbstractUser)) con correo como nombre, y models.py en la app "usuarios" dedicada para ellos, y totalmente aislados por tenants, y base de datos postgresql limpia alojada en Layerbase lista a estrenar, cuando corro el servidor de desarrollo y en la aplicacion 'catalogo' por primera vez y voy a un enlace que me llevará a un formulario multipasos para hacer una consulta, me arroja el siguiente error:
+
+Internal Server Error: /catalogo/
+Traceback (most recent call last):
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/forms/boundfield.py", line 274, in build_widget_attrs
+    widget.use_required_attribute(self.initial)
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/forms/widgets.py", line 854, in use_required_attribute
+    first_choice = next(iter(self.choices), None)
+                        ^^^^^^^^^^^^^^^^^^
+TypeError: 'ModelChoiceField' object is not iterable
+Cómo solucionarlo ?
+
+En tu log ocurren dos errores distintos, pero el segundo es el que impide cargar tu formulario multipasos (formtools): estás asignando una instancia de ModelChoiceField directamente a la propiedad .choices de un widget o campo, o estás redefiniendo el campo de forma incorrecta en tu formulario.
+
+1. Solución al error actual: TypeError: 'ModelChoiceField' object is not iterable
+
+Este error ocurre al renderizar la plantilla en /catalogo/formChoiceFieldAutorYsusLibrosFormTools/. Django intenta iterar sobre las opciones (self.choices) de un campo de selección (Select), pero en lugar de recibir un queryset o una lista de tuplas, recibe un objeto ModelChoiceField completo.
+Causas más comunes en forms.py y cómo corregirlas:
+• Caso A: Asignaste un ModelChoiceField al atributo .choices del campo o del widget.
+python
+# ❌ INCORRECTO (Causa exacta del error)
+self.fields['autor'].choices = forms.ModelChoiceField(queryset=Autor.objects.all())
+# O en el widget:
+self.fields['autor'].widget.choices = forms.ModelChoiceField(queryset=Autor.objects.all())
+
+# ✅ CORRECTO (Asigna el queryset, no el campo)
+self.fields['autor'].queryset = Autor.objects.all()
+
+• Caso B: Usaste forms.ChoiceField en lugar de forms.ModelChoiceField.
+Si declaraste el campo como ChoiceField pero le pasaste un ModelChoiceField o un queryset sin convertirlo a tuplas (id, nombre):
+python
+# ❌ INCORRECTO
+autor = forms.ChoiceField(choices=forms.ModelChoiceField(...))
+
+# ✅ CORRECTO
+autor = forms.ModelChoiceField(queryset=Autor.objects.all())
+• Caso C: En un SessionWizardView (FormTools) estás modificando el campo dinámicamente en get_form().
+Si filtras los libros según el autor elegido en el paso anterior dentro de get_form(self, step=None, data=None, files=None):
+python
+# ✅ CORRECTO dentro de get_form() en el Wizard
+if step == '1':  # El paso donde muestras los libros
+    autor_id = self.get_cleaned_data_for_step('0')['autor'].id
+    form.fields['libros'].queryset = Libro.objects.filter(autor_id=autor_id)
+(Asegúrate de modificar .queryset y nunca .choices si el campo es ModelChoiceField).
+
+2. Sobre el primer error: relation "catalogo_libro" does not exist
+
+El log muestra que este error ocurrió a las 15:50:33 en /catalogo/, pero a las 15:50:49 la misma ruta respondió con 200 OK (probablemente porque entraste primero al dominio público/compartido antes de cambiar al subdominio del tenant, o ejecutaste las migraciones justo después).
+Si vuelve a ocurrirte en un tenant nuevo:
+• Verifica que catalogo esté dentro de TENANT_APPS (y no solo en SHARED_APPS) en tu settings.py.
+• Ejecuta python manage.py migrate_schemas para asegurar que las tablas de catalogo se creen en el esquema del tenant y no en public.
+
+    ***
+
+En mi proyecto django-tenants en desarrollo, con usuarios personalizados (class CustomUser(AbstractUser)) con correo como nombre, y models.py en la app "usuarios" dedicada para ellos, y totalmente aislados por tenants, y base de datos postgresql limpia alojada en Layerbase lista a estrenar, cuando corro el servidor de desarrollo y en la aplicacion 'catalogo' por primera vez y voy a un enlace que me llevará a un formulario Inlineformset para hacer una consulta, me arroja el siguiente error:
+
+Page not found (404)
+No Autor matches the given query.
+Request Method:	GET
+Request URL:	http://ucla.localhost:8000/catalogo/navAutoresYsusLibrosConInlineformset/?autor_id=1
+Raised by:	catalogo.views.navAutorYsusLibrosInlienformset
+
+Como solucionarlo ?
+
+El error 404 (No Autor matches the given query) ocurre porque estás intentando cargar el formulario del autor con id=1 (?autor_id=1), pero como acabas de estrenar la base de datos en Layerbase, la tabla de autores del tenant ucla está completamente vacía.
+Al usar get_object_or_404(Autor, id=autor_id) en tu vista, Django detiene la ejecución y lanza el error 404 al no encontrar ese registro en el esquema de ucla.
+Aquí tienes las dos formas de solucionarlo (lo ideal es aplicar ambas):
+
+1. Solución inmediata: Crear datos en el esquema del tenant (ucla)
+
+Como usas django-tenants, recuerda que cada inquilino tiene sus propias tablas aisladas. Aunque hayas creado datos en el esquema public, el subdominio ucla.localhost busca en su propio esquema.
+1. Crea un superusuario específico para ese tenant desde la terminal:bash
+python manage.py create_tenant_superuser --schema=ucla
+2. Entra al panel de administración de ese inquilino en tu navegador: http://ucla.localhost
+3. Crea al menos un registro en el modelo Autor (como la base está limpia, automáticamente tomará el id=1).
+4. Vuelve a recargar tu enlace ?autor_id=1.
+
+2. Solución definitiva en código: Manejar bases de datos vacías en tu vista
+
+Si el enlace de tu menú apunta fijo a ?autor_id=1, volverá a fallar cada vez que crees un tenant nuevo y vacío. Haz que tu vista en catalogo/views.py sea tolerante a tablas vacías:
+python
+from django.shortcuts import render, redirect
+from django.contrib import messages
+from .models import Autor
+# importa tu formset aquí
+
+def navAutorYsusLibrosInlienformset(request):
+    autor_id = request.GET.get('autor_id')
+    
+    # Buscamos el autor solicitado; si no existe, tomamos el primero disponible
+    autor = Autor.objects.filter(id=autor_id).first() or Autor.objects.first()
+    
+    # Si la base de datos del tenant aún no tiene ningún autor registrado
+    if not autor:
+        messages.warning(request, "No hay autores registrados en este catálogo todavía. Crea uno primero.")
+        return redirect('url_para_crear_autor')  # Cambia esto por el name de tu vista de creación
+
+    # Aquí continúa tu lógica normal con el inlineformset usando 'autor'
+    # formset = LibroInlineFormSet(instance=autor)
+    ...
+
+Verifica también tu enlace en el template
+
+Si tienes un botón o enlace en tu HTML escrito así:
+html
+<!-- Evita quemar el ID 1 si puede no existir -->
+<a href="{% url 'nombre_de_tu_url' %}?autor_id=1">Ver libros</a>
+Si la tabla está vacía, lo recomendable es ocultar ese enlace en la plantilla o redirigir a la creación del primer autor cuando no existan registros en el esquema actual.
+
+    ***
+
+En mi proyecto django-tenants en desarrollo, con usuarios personalizados (class CustomUser(AbstractUser)) con correo como nombre, y models.py en la app "usuarios" dedicada para ellos, y totalmente aislados por tenants, y base de datos postgresql limpia alojada en Layerbase lista a estrenar, cuando corro el servidor de desarrollo y abro admin desde el usuario raíz publico en http://localhost:8000/catalogo/ todo se ve bien excepto que cuando hago logout aparece el error:
+Traceback (most recent call last):
+  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg2.errors.UndefinedTable: relation "catalogo_libro" does not exist
+LINE 1: SELECT COUNT(*) AS "__count" FROM "catalogo_libro"
+                                          ^
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+...
+File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+django.db.utils.ProgrammingError: relation "catalogo_libro" does not exist
+LINE 1: SELECT COUNT(*) AS "__count" FROM "catalogo_libro"
+                                          ^
+Se sugirió como solución establecer LOGOUT_REDIRECT_URL = '/admin/login/' en settings.py y funcioná, pero esto hará lo mismo con el sistema de logeo de usuarios que hice con allauth y su interface allauth-ui ?, puesto que lo menos que quiero es que un usuario normal acceda al admin.
+
+Sí, establecer LOGOUT_REDIRECT_URL = '/admin/login/' afectará directamente a django-allauth, enviando a todos tus usuarios normales a la pantalla del administrador de Django cada vez que inicien sesión. Aunque un usuario normal sin el permiso is_staff no podrá entrar al panel de administración, verá una pantalla de error o un formulario de admin que no le corresponde.
+
+Por qué ocurre este error en django-tenants
+
+El error ProgrammingError: relation "catalogo_libro" does not exist ocurre por una mezcla de enrutamiento de esquemas y redirecciones por defecto:
+1. Esquema public vs. tenant: En django-tenants, el dominio raíz (localhost:8000) apunta al esquema public. Las tablas de tus apps de negocio (como catalogo) solo existen dentro de los esquemas de los tenants, no en el esquema public.
+2. La redirección al hacer logout: Cuando cierras sesión en el admin desde el dominio raíz, Django busca la variable LOGOUT_REDIRECT_URL. Como no la tienes definida (o apunta a /), te redirige a la raíz del esquema public, que a su vez está enrutada hacia la vista inicio de tu app catalogo.
+3. La consulta fallida: La vista inicio intenta ejecutar Libro.objects.all().count() sobre el esquema public, donde la tabla catalogo_libro no existe.
+
+Cómo solucionarlo sin romper Allauth
+
+Tienes tres formas de resolver esto de manera limpia y profesional. La mejor opción para tu arquitectura es la primera, combinada con la tercera.
+
+1. Separar las URLs del esquema public de las de los tenants (Recomendado)
+
+django-tenants permite definir un archivo de rutas exclusivo para el dominio público mediante PUBLIC_SCHEMA_URLCONF. De esta forma, localhost:8000/catalogo/ ni siquiera existirá en el esquema público, evitando que intente consultar tablas de tenants.
+1. Crea un archivo urls_public.py junto a tu urls.py principal:python
+# urls_public.py
+from django.contrib import admin
+from django.urls import path
+from django.views.generic import TemplateView
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    # Una landing page pública o redirección limpia para la raíz
+    path('', TemplateView.as_view(template_name='public_home.html'), name='public_home'),
+]
+2. En tu settings.py, indica a django-tenants qué archivo usar para el esquema público:python
+ROOT_URLCONF = 'tu_proyecto.urls'
+PUBLIC_SCHEMA_URLCONF = 'tu_proyecto.urls_public'
+
+2. Configurar LOGOUT_REDIRECT_URL en lugar de LOGIN_REDIRECT_URL
+
+El problema ocurre al salir (logout), no al entrar (login). Si quieres que al cerrar sesión (tanto en el admin como en allauth) el usuario vaya a una ruta segura que no consulte modelos de tenants:
+python
+# settings.py
+# Para donde van los usuarios de allauth al iniciar sesión (dentro de su tenant)
+LOGIN_REDIRECT_URL = '/catalogo/' 
+
+# Para donde van TODOS al cerrar sesión (una vista que no haga consultas a tablas de tenant)
+LOGOUT_REDIRECT_URL = '/accounts/login/'  # O una ruta pública como '/' si aplicas el paso 1
+(Nota: Si usas django-allauth, esta librería también respeta ACCOUNT_LOGOUT_REDIRECT_URL si quieres diferenciarlo del logout del admin).
+
+3. Personalizar el AdminSite únicamente para el logout del admin
+
+Si quieres que solo el logout del panel de administración redirija a /admin/login/ sin tocar las configuraciones globales que usa allauth, puedes sobrescribir el atributo logout_template o definir la redirección directamente en el urls.py antes de cargar las rutas del admin:
+python
+# urls.py (o urls_public.py)
+from django.contrib import admin
+from django.urls import path
+
+# Esto afecta ÚNICAMENTE al botón "Cerrar sesión" del panel de administración
+admin.site.logout_url = '/admin/login/' 
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    # ... resto de tus rutas
+]
+(En versiones recientes de Django 4.2 / 5.x, el logout del admin es una petición POST; si admin.site.logout_url no surte efecto en tu versión exacta, asegúrate de pasar extra_context={'next_page': '/admin/login/'} o usar PUBLIC_SCHEMA_URLCONF).
+
+Resumen de configuración ideal para tu settings.py
+
+python
+# Enrutamiento aislado
+ROOT_URLCONF = 'librerialocal.urls'
+PUBLIC_SCHEMA_URLCONF = 'librerialocal.urls_public'
+
+# Redirecciones seguras para Allauth (dentro de los subdominios/tenants)
+LOGIN_REDIRECT_URL = '/catalogo/'
+ACCOUNT_LOGOUT_REDIRECT_URL = '/accounts/login/'
+    
+    ***
+
+Se me presenta este error al salir de el admin del tenant publico en mi proyecto django-tenants con usuarios aislados por tenants y django-allauth para las cuentas de los usuarios: 
+site-packages/django/template/loader.py", line 47, in select_template raise TemplateDoesNotExist(", ".join(template_name_list), chain=chain) django.template.exceptions.TemplateDoesNotExist: public_home.html. 
+Cómo solucionarlo ?
+
+El error ocurre porque al cerrar sesión en el admin, Django te redirige a la ruta raíz (/) del tenant público, la cual intenta cargar la plantilla public_home.html que aún no existe en tu carpeta de templates.
+Al usar django-tenants, el dominio principal (esquema public) tiene su propio archivo de rutas (PUBLIC_SCHEMA_URLCONF), separado de los tenants. Cuando sales de /admin/, Django busca LOGOUT_REDIRECT_URL (que por defecto apunta a /), cae en la vista raíz del esquema público y falla al no encontrar public_home.html.
+Tienes tres formas de solucionarlo según lo que quieras mostrar al salir:
+
+Opción 1: Crear la plantilla faltante (Recomendado si tendrás una landing page)
+
+Si tu tenant público servirá como página de inicio o presentación del sistema, simplemente crea el archivo HTML en la ruta configurada en TEMPLATES['DIRS'].
+1. Verifica tu settings.py para confirmar dónde busca Django los templates globales:python
+TEMPLATES = [
+    {
+        'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        'DIRS': [BASE_DIR / 'templates'], # <-- Esta ruta
+        'APP_DIRS': True,
+        # ...
+    },
+]
+2. Crea el archivo templates/public_home.html con una estructura básica (por ejemplo, un enlace para volver a entrar al admin):html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Inicio - Sistema</title>
+</head>
+<body>
+    <h1>Sesión cerrada correctamente</h1>
+    <a href="/admin/">Iniciar sesión nuevamente</a>
+</body>
+</html>
+
+Opción 2: Redirigir el cierre de sesión directamente al login
+
+Si el esquema público solo se usa para administrar tenants y no necesita una página pública, cambia la redirección al cerrar sesión para que vuelva al formulario de acceso.
+Agrega o modifica estas variables en tu settings.py:
+python
+# Redirige al login del admin al cerrar sesión
+LOGOUT_REDIRECT_URL = '/admin/login/'
+
+# Si usas django-allauth para manejar el logout globalmente, agrega también:
+ACCOUNT_LOGOUT_REDIRECT_URL = '/admin/login/'
+(Nota: Si tienes usuarios aislados por tenants con django-allauth en TENANT_APPS y el admin público usa el sistema estándar de Django, LOGOUT_REDIRECT_URL será el que controle la salida del admin público).
+
+Opción 3: Cambiar la vista raíz en tus URLs públicas
+
+Revisa el archivo definido en PUBLIC_SCHEMA_URLCONF en tu settings.py (usualmente urls_public.py). Allí encontrarás la vista que está pidiendo public_home.html.
+Puedes cambiar esa ruta raíz (path('', ...)) para que redirija automáticamente al panel de administración:
+python
+# urls_public.py
+from django.contrib import admin
+from django.urls import path
+from django.views.generic import RedirectView
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    # Redirige '/' directamente a '/admin/' en lugar de buscar public_home.html
+    path('', RedirectView.as_view(url='/admin/', permanent=False)),
+]
+¿Cuál elegir? Si el dominio público es solo para ti como superadministrador, aplica la Opción 3; así nunca verás un error 404 o de plantilla al entrar a la raíz del dominio principal.
+
+    ***
+
+En mi proyecto django-tenants en desarrollo, de usuarios personalizados restringidos por tenants, hice una pagina principal tipo landing page, pero quiero que dicha pagina tenga liste los tenants de inquilinos (no públicos) con enlaces a cada tenant para que el usuario escoja a cual ir y eventualmente hacer login si es su tenant correspondiente. Cómo hacerlo ?
+
+Para mostrar enlaces a cada tenant en tu landing page, consulta el modelo de dominios desde el esquema público (public) y arma la URL completa usando el protocolo y el puerto actuales de la petición. Así el mismo código te sirve tanto en desarrollo (http://cliente1.localhost:8000) como en producción (https://tudominio.com).
+
+1. Asegura que la landing page viva en el esquema público
+
+En django-tenants, la landing page debe estar registrada en PUBLIC_SCHEMA_URLCONF para que se cargue cuando alguien entra al dominio principal (localhost:8000 o tudominio.com). Como los modelos de Client (TenantMixin) y Domain (DomainMixin) viven en SHARED_APPS, puedes consultarlos directamente desde esa vista.
+
+2. Obtén los tenants y construye las URLs en la vista
+
+Conviene consultar el modelo de dominio con select_related("tenant"), excluir el tenant público (public) y filtrar por is_primary=True para no duplicar enlaces si un cliente tiene varios dominios.
+python
+# views.py (app pública)
+from django.shortcuts import render
+from django_tenants.utils import get_public_schema_name, get_tenant_domain_model
+
+
+def landing_page(request):
+    Domain = get_tenant_domain_model()
+    public_schema = get_public_schema_name()
+
+    domains = (
+        Domain.objects.select_related("tenant")
+        .exclude(tenant__schema_name=public_schema)
+        .filter(is_primary=True)
+        .order_by("tenant__name")  # cambia "name" si tu campo se llama distinto
+    )
+
+    scheme = "https" if request.is_secure() else "http"
+    port = request.get_port()
+    default_port = (scheme == "http" and port == "80") or (
+        scheme == "https" and port == "443"
+    )
+    port_suffix = "" if default_port else f":{port}"
+
+    tenants = [
+        {
+            "name": domain.tenant.name,
+            "schema": domain.tenant.schema_name,
+            "url": f"{scheme}://{domain.domain}{port_suffix}/",
+        }
+        for domain in domains
+    ]
+
+    return render(request, "landing.html", {"tenants": tenants})
+
+Si quieres mandar al usuario directo al inicio de sesión de cada tenant (útil porque tus usuarios están restringidos por tenant), cambia la línea de url a:
+python
+"url": f"{scheme}://{domain.domain}{port_suffix}/login/",
+
+3. Pinta los enlaces en el template
+
+Como cada tenant tiene su propio host o subdominio, no uses {% url %} para apuntar a ellos (eso solo genera rutas relativas al dominio actual); usa la URL absoluta que armaste en la vista:
+html
+<h1>Selecciona tu espacio</h1>
+
+<ul>
+  {% for tenant in tenants %}
+    <li>
+      <a href="{{ tenant.url }}">{{ tenant.name }}</a>
+    </li>
+  {% empty %}
+    <li>No hay espacios disponibles todavía.</li>
+  {% endfor %}
+</ul>
+
+4. Detalles clave para desarrollo y usuarios por tenant
+
+• Subdominios en local: Guarda cada domain en la base de datos como empresa1.localhost, empresa2.localhost (sin http:// ni :8000). Los navegadores modernos resuelven *.localhost a 127.0.0.1 sin editar el archivo hosts. Si usas un dominio ficticio como empresa1.midominio.test, agrégalo en tu archivo hosts apuntando a 127.0.0.1.
+• ALLOWED_HOSTS: En desarrollo usa ALLOWED_HOSTS = [".localhost", "127.0.0.1"] (el punto inicial permite cualquier subdominio).
+• Sesiones aisladas: Como cada tenant corre en un subdominio distinto y SESSION_COOKIE_DOMAIN por defecto es None, Django guarda la cookie de sesión solo para ese subdominio exacto. Eso evita que la sesión de un usuario en empresa1.localhost choque con empresa2.localhost. No pongas SESSION_COOKIE_DOMAIN = ".localhost" si tus usuarios están aislados por esquema.
+• Privacidad en producción: Listar todos los tenants en una página pública expone quiénes son tus clientes. Para desarrollo o un portal interno es práctico, pero cuando salgas a producción conviene reemplazar esa lista abierta por un formulario donde el usuario escriba el identificador o correo de su empresa y lo redirijas al subdominio correspondiente.
+
+    ***
+
+En mi proyecto django-tenants en desarrollo, de usuarios personalizados restringidos por tenants, hice una pagina principal tipo landing page, pero quiero que dicha pagina tenga liste los tenants de inquilinos (no públicos) con enlaces a cada tenant para que el usuario escoja a cual ir y eventualmente hacer login si es su tenant correspondiente. Cómo hacerlo ?
+
+Para listar solo los tenants de inquilinos desde la landing page, consulta el modelo de tenant excluyendo el esquema public usando get_tenant_model() y get_tenant_domain_model() desde el esquema público (que es donde vive tu PUBLIC_SCHEMA_URLCONF). Como los modelos de tenant y dominio viven en SHARED_APPS, siempre están disponibles en el esquema public sin tener que cambiar de esquema.
+
+1. Vista de la landing page (en el esquema público)
+
+Usa schema_context(get_public_schema_name()) para garantizar que la consulta siempre corra contra el esquema público, incluso si algún middleware o decorador cambia el esquema activo.
+python
+from django.shortcuts import render
+from django_tenants.utils import (
+    get_public_schema_name,
+    get_tenant_domain_model,
+    get_tenant_model,
+    schema_context,
+)
+
+
+def landing_page(request):
+    Tenant = get_tenant_model()
+    Domain = get_tenant_domain_model()
+    public_schema = get_public_schema_name()
+
+    # Mantiene el protocolo (http/https) y el puerto en desarrollo (ej. :8000)
+    scheme = request.scheme
+    port = request.get_port()
+    default_port = "443" if scheme == "https" else "80"
+    port_suffix = "" if port == default_port else f":{port}"
+
+    tenants_list = []
+
+    with schema_context(public_schema):
+        tenants = Tenant.objects.exclude(schema_name=public_schema).order_by("name")
+        domains = (
+            Domain.objects.filter(tenant__in=tenants)
+            .order_by("tenant_id", "-is_primary", "id")
+        )
+
+        # Toma el dominio primario de cada tenant (o el primero si ninguno tiene is_primary=True)
+        primary_domain_by_tenant = {}
+        for domain_obj in domains:
+            primary_domain_by_tenant.setdefault(domain_obj.tenant_id, domain_obj.domain)
+
+        for tenant in tenants:
+            domain = primary_domain_by_tenant.get(tenant.pk)
+            if not domain:
+                continue
+            tenants_list.append(
+                {
+                    "name": tenant.name,
+                    "schema_name": tenant.schema_name,
+                    "url": f"{scheme}://{domain}{port_suffix}/login/",
+                }
+            )
+
+    return render(request, "landing.html", {"tenants": tenants_list})
+• Si tu campo descriptivo en el modelo de tenant no se llama name (por ejemplo nombre o razon_social), cambia tenant.name y .order_by("name") por el nombre real del campo.
+• Ajusta /login/ a la ruta real de inicio de sesión definida en tu ROOT_URLCONF (el de los tenants). Si quieres enviarlos a la raíz del tenant y que allí redirija al login, deja f"{scheme}://{domain}{port_suffix}/".
+• Consultar Domain en una sola query evita el problema N+1 que ocurre al hacer tenant.domains.filter(is_primary=True).first() dentro del ciclo.
+
+2. Template landing.html
+
+html
+<h1>Selecciona tu organización</h1>
+
+{% if tenants %}
+  <ul>
+    {% for tenant in tenants %}
+      <li>
+        <a href="{{ tenant.url }}">{{ tenant.name }}</a>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p>No hay organizaciones disponibles todavía.</p>
+{% endif %}
+
+3. Ruta solo en PUBLIC_SCHEMA_URLCONF
+
+Registra landing_page únicamente en el archivo de URLs asignado a PUBLIC_SCHEMA_URLCONF (por ejemplo urls_public.py), no en ROOT_URLCONF:
+python
+from django.urls import path
+from .views import landing_page
+
+urlpatterns = [
+    path("", landing_page, name="landing"),
+]
+Así, cuando el usuario hace clic en el enlace de un inquilino, el navegador cambia al subdominio correspondiente, TenantMainMiddleware activa ese esquema y la vista de login valida contra la tabla de usuarios personalizados de ese tenant en particular.
+
+4. Detalles clave en desarrollo y seguridad
+
+• Subdominios locales y puerto: Si entras por http://localhost:8000, request.get_port() conserva automáticamente el :8000 en los enlaces generados (por ejemplo http://cliente1.localhost). Los navegadores modernos resuelven *.localhost a 127.0.0.1 sin editar el archivo hosts; solo asegúrate de incluir .localhost en ALLOWED_HOSTS en desarrollo.
+• Sesiones aisladas por tenant: Deja SESSION_COOKIE_DOMAIN = None (el valor por defecto en Django). Así la cookie de sesión queda ligada al subdominio exacto de cada tenant y no se comparte entre inquilinos.
+• Exposición de la lista en producción: Listar todos los clientes en una landing pública revela quiénes usan tu sistema (enumeración de tenants). En desarrollo resulta muy cómodo para probar rápido, pero antes de pasar a producción conviene valorar reemplazar la lista abierta por un formulario donde el usuario escriba el identificador de su organización o su correo y sea redirigido solo si existe.
+
+
+    ***
+
+en un proyecto django-tenants con usuarios segregados por tenants o inquilinos, en una landing page que lista todos los tenant, como hacer a mano directamente en la plantilla un enlace para ir al admin del único usuario público raiz, puesto que al usar un enlace /admin/ arroja el siguiente error: Internal Server Error: /admin/login/ Traceback (most recent call last): File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute return self.cursor.execute(sql, params) ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ psycopg2.errors.UndefinedTable: relation "django_site" does not exist LINE 1: ..."django_site"."domain", "django_site"."name" FROM "django_si... ^ The above exception was the direct cause of the following exception: Traceback (most recent call last): File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/handlers/exception.py", line 55, in inner response = get_response(request) ^^^^^^^^^^^^^^^^^^^^^ 
+
+Para apuntar al panel de administración del esquema public en django-tenants desde una plantilla, debes usar una URL absoluta con el dominio público (por ejemplo, http://localhost:8000/admin/ o el dominio primario del tenant público) en lugar de una ruta relativa /admin/, y además corregir el error de la tabla faltante django_site.
+Un enlace relativo /admin/ siempre conserva el subdominio o host desde donde se hizo clic. Si la landing page se abre desde un dominio de inquilino (o si django.contrib.sites intenta consultar django_site dentro de un esquema que no tiene esa tabla), Django resuelve el esquema equivocado o falla al renderizar el login del admin.
+
+1. Enlace directo en la plantilla
+
+Si estás en desarrollo local y tu tenant public responde en localhost:8000 (o 127.0.0.1:8000):
+html
+<a href="http://localhost:8000/admin/">Admin raíz (public)</a>
+Para que funcione igual en local y en producción sin fijar el protocolo ni el puerto a mano, pasa el dominio del tenant público desde la vista (usando el modelo Domain de tu app de clientes):
+python
+from django.shortcuts import render
+from django_tenants.utils import get_public_schema_name, get_tenant_domain_model
+
+
+def landing(request):
+    DomainModel = get_tenant_domain_model()
+    public_domain = (
+        DomainModel.objects.filter(
+            tenant__schema_name=get_public_schema_name(),
+            is_primary=True,
+        )
+        .values_list("domain", flat=True)
+        .first()
+    )
+    return render(request, "landing.html", {"public_domain": public_domain})
+Luego en la plantilla arma el enlace conservando el esquema (http o https) y el puerto actual si estás en desarrollo:
+html
+{% if public_domain %}
+  <a href="{{ request.scheme }}://{{ public_domain }}{% if request.get_port not in '80,443' %}:{{ request.get_port }}{% endif %}/admin/">
+    Admin raíz
+  </a>
+{% endif %}
+Nota: asegúrate de que el dominio público (localhost, 127.0.0.1 o tu dominio raíz) esté registrado en la tabla de dominios asociado al tenant con schema_name='public' y que coincida con ALLOWED_HOSTS.
+
+2. Por qué ocurre relation "django_site" does not exist en /admin/login/
+
+La vista login del admin de Django llama internamente a get_current_site(request) (de django.contrib.sites) para rellenar el contexto de la plantilla admin/login.html. Ese error aparece cuando django.contrib.sites está en INSTALLED_APPS, pero la tabla django_site no existe en el esquema PostgreSQL activo durante esa petición:
+• Si django.contrib.sites solo debe vivir en SHARED_APPS: verifica que 'django.contrib.sites' esté en SHARED_APPS (no solo en TENANT_APPS) y ejecuta las migraciones del esquema compartido:bash
+python manage.py migrate_schemas --shared
+• Si necesitas que cada tenant tenga su propio registro en django_site: incluye 'django.contrib.sites' también en TENANT_APPS y migra los esquemas de los inquilinos:bash
+python manage.py migrate_schemas --tenant
+• Si no usas el framework de sitios (sites): quita 'django.contrib.sites' de INSTALLED_APPS / SHARED_APPS / TENANT_APPS (si ningún paquete como django-allauth te lo exige). Cuando no está instalado, get_current_site(request) devuelve un RequestSite(request) en memoria y nunca consulta la tabla django_site.
+

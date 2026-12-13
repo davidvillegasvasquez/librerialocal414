@@ -92,7 +92,7 @@ TENANT_DOMAIN_MODEL = "clientes.Domain"
 AUTH_USER_MODEL = 'usuarios.CustomUser'
 
 ROOT_URLCONF = 'librerialocal.urls'
-PUBLIC_SCHEMA_URLCONF = 'librerialocal.urls_public'
+PUBLIC_SCHEMA_URLCONF = 'clientes.urls_public'
 
 TEMPLATES = [
     {
@@ -178,6 +178,8 @@ LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'  # or any other appropriate URL
 
 DATE_INPUT_FORMATS = ['%d/%m/%Y', '%Y-%m-%d']
+
+
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.1/ref/settings/#default-auto-field

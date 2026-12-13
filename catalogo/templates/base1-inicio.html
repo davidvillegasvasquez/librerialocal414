@@ -3,7 +3,7 @@
 {% block content %}
 
 <div class="w3-container">
-  <p>Bienvenido a la <em>biblioteca Pio Tamayo</em>, un website muy básico desarrollado en el framework backend django, por Mozilla Developer Network.</p>
+  <p>Bienvenido a la <em>biblioteca {{ request.tenant.name }}</em>, un website muy básico desarrollado en el framework backend django, por Mozilla Developer Network.</p>
 <div class="w3-container">
   <div class="w3-card-4" style="width:50%; margin:auto;">
   <ul class="w3-ul">
