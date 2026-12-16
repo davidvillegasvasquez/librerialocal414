@@ -20,6 +20,8 @@ urlpatterns = [
     path('libro/<int:pk>/actualizar/', views.ActualizarLibro.as_view(), name='actualizarLibro'), 
     path('libro/<int:pk>/borrar/', views.BorrarLibro.as_view(), name='borrarlibro'),
     path('libroinstancia/crear/', views.CrearLibroInstancia.as_view(), name='crearlibroinstancia'),
+    #path('lenguaje/crear/', views.CrearLenguaje.as_view(), name='crearlenguaje'),
+    #path('genero/crear/', views.CrearGenero.as_view(), name='creargenero'),
     #Para usar una DeleteView con un modelo que tiene un campo UUIDField como clave primaria, tu URL debe capturar el parámetro como un UUID usando el conversor
     #de rutas <uuid:pk> o <uuid:uuid>. La ruta se define típicamente como 'tu-modelo/<uuid:pk>/eliminar/'
     #Plantilla((base1.html)): Usa el nombre de la URL con el objeto respectivo: {% url 'objeto_eliminar' object.pk %}    

@@ -74,12 +74,17 @@
               <a href="{% url 'crearlibroinstancia' %}" class="w3-bar-item w3-button">Crear nueva instancia de Libro</a>  
               <a href="{% url 'crear_usuario' %}" class="w3-bar-item w3-button">Crear nuevo usuario normal</a>
               <a href="{% url 'lista_usuarios_grupo' 'miembros_de_la_libreria' %}" class="w3-bar-item w3-button">Listar usuarios</a>
-
+              
               {% endif %}
             {% endif %}
+          {% if user.is_superuser %}
+              {# {% url 'creargenero' %} {% url 'crearlenguaje' %} #}
+              <a href="" class="w3-bar-item w3-button">Registrar nuevo genero</a>
+              <a href="" class="w3-bar-item w3-button">Registrar nuevo lenguaje</a>
+          {% endif %} <!-- endif de if user.is_superuser --> 
           {% else %}
               <a href="{% url 'account_login' %}?next = {{ request.path }}" class="w3-bar-item w3-button">Iniciar sesión</a>
-       {% endif %}   
+       {% endif %} <!-- endif de if user.is_authenticated -->  
         
        <!-- Practicando w3.css, pegamos dos etiquetas contiguas con flexboxs: -->
        <div class="w3-container">

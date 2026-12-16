@@ -67,7 +67,7 @@ python manage.py migrate_schemas --shared
 
     ***
 
-En mi proyecto django-tenants, con usuarios personalizados (class CustomUser(AbstractUser)) en la app usuarios dedicada paraellos, y totalmente aislados por tenants, y base de datos postgresql limpia alojada en Layerbase lista a estrenar, al crear el primer tenant de debe ser el público con python manage.py create_tenant --schema_name=public --name="root" --domain-domain=localhost --domain-is_primary=True, la terminal no envió ningun mensaje al crearlo, en cambio el resto de tenant al crearlos con python manage.py create_tenant --schema_name=ucla --name="Ucla" --domain-domain=ucla.localhost --domain-is_primary=True indico migraciones de diversos tipos en la terminal. Este comportamiento es normal ?
+En mi proyecto django-tenants, con usuarios personalizados (class CustomUser(AbstractUser)) en la app usuarios dedicada para ellos, y totalmente aislados por tenants, y base de datos postgresql limpia alojada en Layerbase lista a estrenar, al crear el primer tenant de debe ser el público con python manage.py create_tenant --schema_name=public --name="root" --domain-domain=localhost --domain-is_primary=True, la terminal no envió ningun mensaje al crearlo, en cambio el resto de tenant al crearlos con python manage.py create_tenant --schema_name=ucla --name="Ucla" --domain-domain=ucla.localhost --domain-is_primary=True indico migraciones de diversos tipos en la terminal. Este comportamiento es normal ?
 
 Sí, ese comportamiento es completamente normal.
 En django-tenants, el esquema public tiene un tratamiento especial frente al resto de los esquemas de tus clientes (como ucla):
@@ -673,3 +673,39 @@ python manage.py migrate_schemas --shared
 python manage.py migrate_schemas --tenant
 • Si no usas el framework de sitios (sites): quita 'django.contrib.sites' de INSTALLED_APPS / SHARED_APPS / TENANT_APPS (si ningún paquete como django-allauth te lo exige). Cuando no está instalado, get_current_site(request) devuelve un RequestSite(request) en memoria y nunca consulta la tabla django_site.
 
+    ***
+
+En mi proyecto django en desarrollo, cuándo ingreso al enlace <a href="{% url 'lista_usuarios_grupo' 'miembros_de_la_libreria' %}" class="w3-bar-item w3-button">Listar usuarios</a>, me aparece este error:  File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/models/query.py", line 639, in get raise self.model.DoesNotExist( django.contrib.auth.models.Group.DoesNotExist: Group matching query does not exist. [15/Dec/2026 20:51:58] "GET /catalogo/usuarios/miembros_de_la_libreria/ HTTP/1.1" 500 116799. Cómo solucionarlo ?
+
+El error Group.DoesNotExist: Group matching query does not exist ocurre en la línea 489 de tu archivo catalogo/views.py. Significa que Django está buscando en la base de datos un grupo con el nombre exacto miembros_de_la_libreria, pero no lo encuentra.
+Aquí tienes las causas más comunes y cómo solucionarlo:
+
+1. El nombre en la base de datos no coincide (Causa más probable)
+
+Por lo general, en el panel de administración de Django (/admin/), los grupos se crean con espacios y mayúsculas (por ejemplo, "Miembros de la librería" o "Miembros de la libreria"), mientras que en la URL estás pasando guiones bajos (miembros_de_la_libreria).
+• Solución A (Ajustar la vista): Si en tu base de datos el grupo tiene espacios en lugar de guiones bajos, reemplázalos antes de hacer la consulta en catalogo/views.py:python
+def get_queryset(self):
+    # Convierte 'miembros_de_la_libreria' en 'Miembros de la libreria'
+    nombre_limpio = self.grupo_nombre.replace('_', ' ').capitalize()
+    grupo = Group.objects.get(name__iexact=nombre_limpio) # __iexact ignora mayúsculas/minúsculas
+    return grupo.user_set.all()
+• Solución B (Verificar en el Admin): Entra a http://127.0.0, revisa cómo está escrito exactamente el nombre del grupo (fíjate en tildes, mayúsculas o espacios) y asegúrate de que coincida con lo que pasas en el enlace {% url %} o con lo que busca tu consulta.
+
+2. El grupo aún no ha sido creado
+
+Si borraste la base de datos (db.sqlite3) recientemente o estás en un entorno nuevo, es posible que el grupo simplemente no exista todavía.
+• Solución: Ingresa al panel de administración de Django (/admin/), ve a la sección Grupos (Groups) y crea el grupo correspondiente.
+
+3. Hacer tu vista más segura (Recomendado)
+
+Usar .get() directamente provoca un error 500 (caída del servidor) si alguien escribe mal la URL en el navegador. Es mejor usar get_object_or_404 para mostrar una página 404 limpia si el grupo no existe.
+En tu catalogo/views.py:
+python
+from django.shortcuts import get_object_or_404
+from django.contrib.auth.models import Group
+
+# ... dentro de tu clase ListView ...
+def get_queryset(self):
+    # Si no encuentra el grupo, devuelve un error 404 controlado en vez de un error 500
+    grupo = get_object_or_404(Group, name=self.grupo_nombre)
+    return grupo.user_set.all()

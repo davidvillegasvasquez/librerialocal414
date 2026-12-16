@@ -340,6 +340,9 @@ def navDetailAutorYSusLibHTMX(sol):
 
     return render(sol, 'navPorAutorYsusLibHTMX.html', {'listaDeIds':lista_ids})
 
+
+
+
 #--------------------Fomularios formsets y models formsets-------
 
 from django.forms import modelformset_factory
@@ -429,6 +432,94 @@ def descargar_pdf(request):
     response['Content-Disposition'] = 'inline; filename="resultados.pdf"'
     return response
 
+ #   ****
+
+#Vistas para operaciones crud en usuarios desde el navegador (conexión con estado):
+from django.contrib.auth.decorators import user_passes_test
+from django.contrib.auth.models import Group
+from .forms import CustomUserCreationForm, CustomUserChangeForm
+from django.contrib.auth import get_user_model
+from django.utils.decorators import method_decorator
+
+# Función para verificar si el usuario es superior (ej. is_staff o miembro de un grupo)
+def es_usuario_superior(usuario):
+    return usuario.is_authenticated and usuario.is_staff
+
+#Para las vistas basada en funciones, no se puede usar @method_decorator, sino decoradores normales. El orden importa, primero login_required, los otros dos, indiferente: 
+@login_required
+@never_cache
+@user_passes_test(es_usuario_superior)
+def crear_usuario_inferior(request):
+    if request.method == 'POST':
+        form = CustomUserCreationForm(request.POST)
+        if form.is_valid():
+            # Guardamos el usuario pero pausamos la escritura en BD con commit=False
+            nuevo_usuario = form.save(commit=False)
+            
+            # Aquí asignas el rango o permisos específicos
+            # Ejemplo: asignar un rol específico (requiere que tengas el modelo Group)
+            grupo_inferior = Group.objects.get(name='miembros de la libreria')
+            #Asigna el usuario creador
+            nuevo_usuario.creador = request.user
+            nuevo_usuario.save()
+          
+            nuevo_usuario.groups.add(grupo_inferior)
+            
+            # Alternativa: simplemente hacerlo 'is_staff = False' explícitamente
+            #nuevo_usuario.is_staff = False 
+            #nuevo_usuario.save()
+            return HttpResponseRedirect(reverse('vistaHome')) # Redirige a donde desees
+    else:
+        form = CustomUserCreationForm()
+        
+    return render(request, 'crear_usuario.html', {'form': form})
+
+#Lista de usuarios de un grupo específico
+@method_decorator(login_required, name='dispatch')
+@method_decorator(never_cache, name='dispatch')
+class UsuariosPorGrupoListView(generic.ListView):
+    model = get_user_model()
+    template_name = 'usuarios_biblioteca.html'
+    context_object_name = 'usuarios'
+
+    def get_queryset(self):
+        # Obtenemos el nombre del grupo desde la URL o usamos el valor por defecto
+        self.grupo_nombre = self.kwargs.get('grupo_nombre', 'miembros de la libreria')
+        
+        try:
+            # Intentamos buscar el grupo
+            grupo = Group.objects.get(name=self.grupo_nombre)
+            self.grupo_existe = True
+            return grupo.user_set.all()
+        except Group.DoesNotExist:
+            # Si no existe, marcamos la bandera en False y devolvemos un queryset vacío
+            self.grupo_existe = False
+            return self.model.objects.none()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['grupo'] = self.grupo_nombre
+        context['grupo_existe'] = self.grupo_existe
+        return context
+
+#Formulario de actualización de usuario
+@method_decorator(login_required, name='dispatch')
+@method_decorator(never_cache, name='dispatch')
+class UsuarioUpdateView(UpdateView):
+    model = get_user_model()
+    form_class = CustomUserChangeForm
+    template_name = 'usuario_update_form.html'
+    # Redirige a la misma lista de usuarios una vez guardado con éxito
+    success_url = reverse_lazy('vistaHome') 
+
+@method_decorator(login_required, name='dispatch')
+@method_decorator(never_cache, name='dispatch')
+class UsuarioDeleteView(DeleteView):
+    model = get_user_model()
+    template_name = 'confirmarBorrarUsuario.html' # Plantilla de confirmación
+    success_url = reverse_lazy('vistaHome')
+
+
 #Vistas de django rest framework a base de serializadores:
 
 from django.contrib.auth.models import Group #, User
@@ -450,7 +541,6 @@ class Libros(generics.ListCreateAPIView):
     queryset = Libro.objects.all()
     serializer_class = SerializadorLibro
     
-
 class LibroDetalle(generics.RetrieveUpdateDestroyAPIView):
     """
     Vista de endpoint de tipo generics.RetrieveUpdateDestroyAPIView, serializada con serializers.HyperlinkedModelSerializer, para recuperar un libro(retrieve), actualizarlo(update), o eliminarlo(destroy).
@@ -510,122 +600,3 @@ def api_root(request, format=None):
             "lenguajes": reverse("lenguaje-list", request=request, format=format),
         }
     )
-
-            #   ****
-
-#Vistas para operaciones crud en usuarios:
-from django.contrib.auth.decorators import user_passes_test
-from django.contrib.auth.models import Group
-from .forms import CustomUserCreationForm, CustomUserChangeForm
-from django.contrib.auth import get_user_model
-
-# Función para verificar si el usuario es superior (ej. is_staff o miembro de un grupo)
-def es_usuario_superior(usuario):
-    return usuario.is_authenticated and usuario.is_staff
-
-@user_passes_test(es_usuario_superior)
-def crear_usuario_inferior(request):
-    if request.method == 'POST':
-        form = CustomUserCreationForm(request.POST)
-        if form.is_valid():
-            # Guardamos el usuario pero pausamos la escritura en BD con commit=False
-            nuevo_usuario = form.save(commit=False)
-            
-            # Aquí asignas el rango o permisos específicos
-            # Ejemplo: asignar un rol específico (requiere que tengas el modelo Group)
-            grupo_inferior = Group.objects.get(name='miembros de la libreria')
-            #Asigna el usuario creador
-            nuevo_usuario.creador = request.user
-            nuevo_usuario.save()
-          
-            nuevo_usuario.groups.add(grupo_inferior)
-            
-            # Alternativa: simplemente hacerlo 'is_staff = False' explícitamente
-            #nuevo_usuario.is_staff = False 
-            #nuevo_usuario.save()
-            return HttpResponseRedirect(reverse('vistaHome')) # Redirige a donde desees
-    else:
-        form = CustomUserCreationForm()
-        
-    return render(request, 'crear_usuario.html', {'form': form})
-
-#Lista de usuarios de un grupo específico
-@method_decorator(login_required, name='dispatch')
-@method_decorator(never_cache, name='dispatch')
-class UsuariosPorGrupoListView(generic.ListView):
-    model = get_user_model()
-    template_name = 'usuarios_biblioteca.html'
-    context_object_name = 'usuarios'
-
-    def get_queryset(self):
-        # Obtenemos el nombre del grupo desde la URL
-        self.grupo_nombre = self.kwargs.get('miembros de la libreria', 'miembros de la libreria')
-        # Filtramos los usuarios que pertenecen a este grupo
-        grupo = Group.objects.get(name=self.grupo_nombre)
-       
-        return grupo.user_set.all() #User.objects.filter(groups__name=grupo_nombre).distinct().exclude(is_superuser=True)
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        # Añadimos el nombre del grupo al contexto por si deseas mostrarlo en pantalla
-        context['grupo'] = self.grupo_nombre #self.kwargs['grupo_nombre']
-        return context
-
-#Formulario de actualización de usuario
-@method_decorator(login_required, name='dispatch')
-@method_decorator(never_cache, name='dispatch')
-class UsuarioUpdateView(UpdateView):
-    model = get_user_model()
-    form_class = CustomUserChangeForm
-    template_name = 'usuario_update_form.html'
-    # Redirige a la misma lista de usuarios una vez guardado con éxito
-    success_url = reverse_lazy('vistaHome') 
-
-@method_decorator(login_required, name='dispatch')
-@method_decorator(never_cache, name='dispatch')
-class UsuarioDeleteView(DeleteView):
-    model = get_user_model()
-    template_name = 'confirmarBorrarUsuario.html' # Plantilla de confirmación
-    success_url = reverse_lazy('vistaHome')
-
-from django.shortcuts import render
-
-# Create your views here.
-
-from django_tenants.utils import (
-    get_public_schema_name,
-    get_tenant_domain_model,
-    schema_context,
-)
-
-#vista para la pagina de aterrizaje:
-
-def landing_page(request):
-    Domain = get_tenant_domain_model()
-    public_schema = get_public_schema_name()
-
-    with schema_context(public_schema):
-        domains = list(
-            Domain.objects.select_related("tenant")
-            .exclude(tenant__schema_name=public_schema)
-            .filter(is_primary=True)
-            .order_by("tenant__name")
-        )
-
-    scheme = "https" if request.is_secure() else "http"
-    port = request.get_port()
-    default_port = (scheme == "http" and port == "80") or (
-        scheme == "https" and port == "443"
-    )
-    port_suffix = "" if default_port else f":{port}"
-
-    tenants = [
-        {
-            "name": domain.tenant.name,
-            "schema": domain.tenant.schema_name,
-            "url": f"{scheme}://{domain.domain}{port_suffix}/",
-        }
-        for domain in domains
-    ]
-
-    return render(request, "public_home.html", {"tenants": tenants})

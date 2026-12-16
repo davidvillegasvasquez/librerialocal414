@@ -4,6 +4,13 @@
 
     <h1>Lista de usuarios de la biblioteca: {{ grupo }}</h1>
 
+    {% if not grupo_existe %}
+    <div class="alert alert-warning" role="alert">
+        El grupo de usuarios <strong>"{{ grupo }}"</strong> no existe o aún no ha sido creado.
+    </div>
+    {% else %}
+    {% if usuarios %}
+
     <ul>
         {% for usuario in usuarios %}
             <li>
@@ -16,5 +23,6 @@
             <li>No hay usuarios en este grupo.</li>
         {% endfor %}
     </ul>
-
+    {% endif %}
+    {% endif %}
 {% endblock %}
