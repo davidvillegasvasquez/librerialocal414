@@ -17,3 +17,7 @@ Usuarios Yacambú
 superusuario tenant yacambu:
 email:superyacambu@correo.com
 password:superyacambu123
+
+user1_yacambu@correo.com, pass:chichi01, grupo:Miembro Libreria
+
+

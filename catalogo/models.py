@@ -124,7 +124,7 @@ class LibroInstancia(models.Model):
         img_qr.save(buffer_imgqr, format="PNG")
         # Asignar la imagen al ImageField sin perder el ciclo normal
         file_name_qr = f"qr_{self.libro}.png"
-        self.imgqr.save(file_name_qr, ContentFile(buffer_imgqr.getvalue()), save=False)
+        self.imgqr.save(file_name_qr, ContentFile(buffer_imgqr.getvalue()), save=False) #Cambie el getvalue() por read().
         #Verificamos si hay una instancia anterior para borrar el código qr de esa instancia anterior en el proceso de una actualización, y que no se acumulen qr viejos de la misma instancia actualizada.
 #Se debe poner al final del método save y no al principio, de lo contrario no borrará la imagen del qr anterior y se iran acumulando:
         if self.pk:

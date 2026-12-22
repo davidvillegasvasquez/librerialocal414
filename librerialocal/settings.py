@@ -35,12 +35,12 @@ SHARED_APPS = [
     'django_tenants',  # Obligatorio
     'clientes',  
     'django.contrib.contenttypes',
-    'django.contrib.auth',
+    #'django.contrib.auth', Por estar los usuarios aislados por tenant.
     'django.contrib.sessions',
     #'django.contrib.sites',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'django.contrib.admin',
+    'django.contrib.admin', #Para habilitar el admin en localhost
     'usuarios',
 ]
 
@@ -53,8 +53,8 @@ TENANT_APPS = [
     'django.contrib.sites',
     'django.contrib.staticfiles', 
     'usuarios',
+    'api',
     'catalogo.apps.ConfiguracionDeCatalogo', 
-    #'catalogo',
     'formtools', 
     'rest_framework',
     'rest_framework.authtoken',
@@ -95,6 +95,23 @@ AUTH_USER_MODEL = 'usuarios.CustomUser'
 ROOT_URLCONF = 'librerialocal.urls'
 PUBLIC_SCHEMA_URLCONF = 'clientes.urls_public'
 
+#Almacenamiento, multimedia. Configuración de almacenamiento para Django 5.2 + django-tenants:
+# Ruta física en la raíz del proyecto
+MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_URL = '/media/'
+STORAGES = {
+    "default": {
+        "BACKEND": "django_tenants.files.storage.TenantFileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
+
+# Requerido por django-tenants para rutas de archivos por tenant
+MULTITENANT_RELATIVE_MEDIA_ROOT = "%s"
+
+#Plantillas:
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
@@ -160,7 +177,6 @@ USE_TZ = True
 LANGUAGE_CODE = 'es'
 TIME_ZONE = 'America/Caracas'
 
-
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/4.1/howto/static-files/
 
@@ -180,8 +196,6 @@ LOGOUT_REDIRECT_URL = '/'  # or any other appropriate URL
 
 DATE_INPUT_FORMATS = ['%d/%m/%Y', '%Y-%m-%d']
 
-
-
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.1/ref/settings/#default-auto-field
 
@@ -193,7 +207,8 @@ REST_FRAMEWORK = {
     # Use Django's standard `django.contrib.auth` permissions,
     # or allow read-only access for unauthenticated users.   
     "DEFAULT_AUTHENTICATION_CLASSES": (
-    "rest_framework_simplejwt.authentication.JWTStatelessUserAuthentication",
+    "api.authentication.TenantJWTAuthentication",
+    #"rest_framework_simplejwt.authentication.JWTStatelessUserAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": [
         #"rest_framework.permissions.DjangoModelPermissionsOrAnonReadOnly",
@@ -208,6 +223,7 @@ from datetime import timedelta
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=1), #seconds=15),
     'REFRESH_TOKEN_LIFETIME': timedelta(minutes=2), #seconds=29),
+    'TOKEN_OBTAIN_SERIALIZER': 'api.serializers.TenantTokenObtainPairSerializer',
     'ROTATE_REFRESH_TOKENS': False,
     'BLACKLIST_AFTER_ROTATION': False,
     'UPDATE_LAST_LOGIN': True,
@@ -253,12 +269,7 @@ DEFAULT_FROM_EMAIL = os.environ.get('REMITENTE_EMPRESA')
 #Nos vamos directamente a la pág de inicio ya loggeado:
 ACCOUNT_EMAIL_CONFIRMATION_AUTHENTICATED_REDIRECT_URL = "/"
 
-#Variables para indicar dónde se guardarán los archivos multimedia subidos por los usuarios en desarrollo:
-MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
-
 SITE_ID = 1
 
 # Evita que Django codifique en caracteres ASCII en sus respuestas JSON internas
 #JSON_ENSURE_ASCII = False
-

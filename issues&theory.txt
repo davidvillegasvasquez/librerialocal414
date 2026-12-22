@@ -628,7 +628,7 @@ Así, cuando el usuario hace clic en el enlace de un inquilino, el navegador cam
 
     ***
 
-en un proyecto django-tenants con usuarios segregados por tenants o inquilinos, en una landing page que lista todos los tenant, como hacer a mano directamente en la plantilla un enlace para ir al admin del único usuario público raiz, puesto que al usar un enlace /admin/ arroja el siguiente error: Internal Server Error: /admin/login/ Traceback (most recent call last): File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute return self.cursor.execute(sql, params) ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ psycopg2.errors.UndefinedTable: relation "django_site" does not exist LINE 1: ..."django_site"."domain", "django_site"."name" FROM "django_si... ^ The above exception was the direct cause of the following exception: Traceback (most recent call last): File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/handlers/exception.py", line 55, in inner response = get_response(request) ^^^^^^^^^^^^^^^^^^^^^ 
+En un proyecto django-tenants con usuarios segregados por tenants o inquilinos, en una landing page que lista todos los tenant, como hacer a mano directamente en la plantilla un enlace para ir al admin del único usuario público raiz, puesto que al usar un enlace /admin/ arroja el siguiente error: Internal Server Error: /admin/login/ Traceback (most recent call last): File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute return self.cursor.execute(sql, params) ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ psycopg2.errors.UndefinedTable: relation "django_site" does not exist LINE 1: ..."django_site"."domain", "django_site"."name" FROM "django_si... ^ The above exception was the direct cause of the following exception: Traceback (most recent call last): File "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proyectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/handlers/exception.py", line 55, in inner response = get_response(request) ^^^^^^^^^^^^^^^^^^^^^ 
 
 Para apuntar al panel de administración del esquema public en django-tenants desde una plantilla, debes usar una URL absoluta con el dominio público (por ejemplo, http://localhost:8000/admin/ o el dominio primario del tenant público) en lugar de una ruta relativa /admin/, y además corregir el error de la tabla faltante django_site.
 Un enlace relativo /admin/ siempre conserva el subdominio o host desde donde se hizo clic. Si la landing page se abre desde un dominio de inquilino (o si django.contrib.sites intenta consultar django_site dentro de un esquema que no tiene esa tabla), Django resuelve el esquema equivocado o falla al renderizar el login del admin.
@@ -709,3 +709,520 @@ def get_queryset(self):
     # Si no encuentra el grupo, devuelve un error 404 controlado en vez de un error 500
     grupo = get_object_or_404(Group, name=self.grupo_nombre)
     return grupo.user_set.all()
+
+
+    ***
+
+En mi proyecto django-tenants con usuarios aislados por tenant, tengo la vista UsuariosPorGrupoListView que lista los usuario del tenant actual de un grupo determinado con nombre 'miembros de la libreria'. Pero quiero una vista que liste todos los grupo hechos por el superusuario del tenant, en la misma plantilla de la vista anterior, con enlaces para mostrar todos lo usuarios de dicho grupo. Cómo lo hago ?
+
+Para lograr esto sin duplicar código, la mejor solución es reutilizar tu vista actual UsuariosPorGrupoListView. Al pasarle todos los grupos existentes al contexto y usar el parámetro <str:grupo_nombre> de la URL, la misma vista servirá tanto para mostrar la lista de grupos como para filtrar los usuarios al hacer clic en cualquiera de ellos.
+
+1. Actualiza tus URLs (urls.py)
+
+Asegúrate de tener dos rutas apuntando a la misma vista: una sin parámetro (que cargará por defecto 'miembros de la libreria') y otra que reciba el nombre del grupo seleccionado.
+python
+from django.urls import path
+from .views import UsuariosPorGrupoListView, UsuarioUpdateView, UsuarioDeleteView
+
+urlpatterns = [
+    # Ruta por defecto
+    path('usuarios/', UsuariosPorGrupoListView.as_view(), name='lista_usuarios_default'),
+    # Ruta dinámica al hacer clic en un grupo
+    path('usuarios/grupo/<str:grupo_nombre>/', UsuariosPorGrupoListView.as_view(), name='usuarios_por_grupo'),
+    
+    # Tus otras rutas
+    path('usuario/editar/<int:pk>/', UsuarioUpdateView.as_view(), name='usuario_update'),
+    path('usuario/eliminar/<int:pk>/', UsuarioDeleteView.as_view(), name='usuario_delete'),
+]
+
+2. Modifica tu vista (views.py)
+
+Como en django-tenants los usuarios y grupos están aislados por esquema (TENANT_APPS), una consulta normal a Group.objects.all() automáticamente traerá solo los grupos creados dentro del tenant actual.
+Solo debes agregar Group.objects.all() al get_context_data:
+python
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.contrib.auth.decorators import login_required
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import never_cache
+from django.views import generic
+
+@method_decorator(login_required, name='dispatch')
+@method_decorator(never_cache, name='dispatch')
+class UsuariosPorGrupoListView(generic.ListView):
+    model = get_user_model()
+    template_name = 'usuarios_biblioteca.html'
+    context_object_name = 'usuarios'
+
+    def get_queryset(self):
+        self.grupo_nombre = self.kwargs.get('grupo_nombre', 'miembros de la libreria')
+        
+        try:
+            grupo = Group.objects.get(name=self.grupo_nombre)
+            self.grupo_existe = True
+            return grupo.user_set.all()
+        except Group.DoesNotExist:
+            self.grupo_existe = False
+            return self.model.objects.none()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['grupo'] = self.grupo_nombre
+        context['grupo_existe'] = self.grupo_existe
+        # Añadimos todos los grupos del tenant actual
+        context['todos_los_grupos'] = Group.objects.all().order_by('name')
+        return context
+
+3. Actualiza tu plantilla (usuarios_biblioteca.html)
+
+Agrega una barra de navegación o menú con los grupos antes de mostrar la tabla/lista de usuarios. Al hacer clic en cada enlace, se recargará esta misma vista filtrando por el grupo seleccionado.
+html
+<h2>Grupos disponibles en este espacio</h2>
+<div style="margin-bottom: 20px;">
+    {% for g in todos_los_grupos %}
+        <!-- Usamos urlencode por si el nombre del grupo tiene espacios -->
+        <a href="{% url 'usuarios_por_grupo' g.name %}" 
+           style="{% if g.name == grupo %}font-weight: bold; text-decoration: underline;{% endif %} margin-right: 15px;">
+            {{ g.name }} ({{ g.user_set.count }})
+        </a>
+    {% empty %}
+        <p>No hay grupos creados aún.</p>
+    {% endfor %}
+</div>
+
+<hr>
+
+<h3>Usuarios en el grupo: {{ grupo }}</h3>
+
+{% if not grupo_existe %}
+    <p>El grupo "{{ grupo }}" no existe.</p>
+{% elif usuarios %}
+    <ul>
+        {% for usuario in usuarios %}
+            <li>
+                {{ usuario.username }} - {{ usuario.email }}
+                <a href="{% url 'usuario_update' usuario.pk %}">Editar</a> |
+                <a href="{% url 'usuario_delete' usuario.pk %}">Eliminar</a>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p>No hay usuarios asignados a este grupo.</p>
+{% endif %}
+
+Puntos clave a considerar:
+
+• Aislamiento de Tenant: Mientras django.contrib.auth esté en TENANT_APPS en tu settings.py, Group.objects.all() nunca mezclará grupos de otros clientes/tenants.
+• Nombres con espacios o caracteres especiales: El convertidor <str:grupo_nombre> en urls.py soporta espacios sin problemas (por ejemplo: /usuarios/grupo/miembros de la libreria/).
+
+
+    ***
+
+Del planteamiento anterior, quiero sustituir dicha vista por una que liste todos los grupo hechos por el superusuario del tenant, cada grupo listado con enlaces para listar todos los usuarios creados por el superusuario en dicho grupo. Cómo lo hago ?
+
+Para lograr lo que buscas, debes dividir la lógica en dos vistas: una que liste todos los grupos existentes dentro del esquema del tenant actual, y otra (la que ya tienes, ligeramente ajustada) que reciba el nombre o ID del grupo seleccionado desde la URL para listar sus usuarios.
+Como tus usuarios y grupos están aislados por tenant (en TENANT_APPS), Django filtrará automáticamente los registros del esquema actual sin necesidad de filtros extra.
+Aquí tienes la implementación paso a paso:
+
+1. Las Vistas (views.py)
+
+Agrega una nueva ListView para el modelo Group y ajusta tu vista actual para que requiera un grupo dinámico y use get_object_or_404 (o maneje el error de forma limpia).
+python
+from django.contrib.auth import get_user_model
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import Group
+from django.shortcuts import get_object_or_404
+from django.utils.decorators import method_decorator
+from django.views import generic
+from django.views.decorators.cache import never_cache
+
+User = get_user_model()
+
+
+# 1. NUEVA VISTA: Lista todos los grupos del tenant actual
+@method_decorator(login_required, name='dispatch')
+@method_decorator(never_cache, name='dispatch')
+class GruposTenantListView(generic.ListView):
+    model = Group
+    template_name = 'lista_grupos.html'
+    context_object_name = 'grupos'
+
+    def get_queryset(self):
+        # Devuelve todos los grupos creados en el esquema del tenant actual
+        return Group.objects.all().order_by('name')
+
+
+# 2. VISTA MODIFICADA: Lista los usuarios del grupo seleccionado
+@method_decorator(login_required, name='dispatch')
+@method_decorator(never_cache, name='dispatch')
+class UsuariosPorGrupoListView(generic.ListView):
+    model = User
+    template_name = 'usuarios_biblioteca.html'
+    context_object_name = 'usuarios'
+
+    def get_queryset(self):
+        # Obtenemos el ID del grupo desde la URL (es más seguro que usar el nombre por si tiene espacios o tildes)
+        self.grupo = get_object_or_404(Group, pk=self.kwargs['grupo_id'])
+        return self.grupo.user_set.all().order_by('username')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['grupo'] = self.grupo
+        return context
+
+2. Las URLs (urls.py)
+
+Configura dos rutas: una para el listado de grupos y otra que reciba el grupo_id como parámetro entero.
+python
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    # Ruta principal que reemplaza tu vista anterior
+    path('grupos/', views.GruposTenantListView.as_view(), name='lista_grupos'),
+    # Ruta dinámica para ver los usuarios de un grupo específico
+    path(
+        'grupos/<int:grupo_id>/usuarios/',
+        views.UsuariosPorGrupoListView.as_view(),
+        name='usuarios_por_grupo',
+    ),
+    # Tus otras rutas (Update y Delete)
+    path(
+        'usuario/editar/<int:pk>/',
+        views.UsuarioUpdateView.as_view(),
+        name='usuario_update',
+    ),
+    path(
+        'usuario/borrar/<int:pk>/',
+        views.UsuarioDeleteView.as_view(),
+        name='usuario_delete',
+    ),
+]
+
+3. Las Plantillas HTML
+
+
+lista_grupos.html (Nueva plantilla)
+
+Muestra los grupos disponibles y genera el enlace hacia la vista de usuarios pasando grupo.id.
+html
+<h2>Grupos del Tenant</h2>
+
+{% if grupos %}
+    <ul>
+        {% for grupo in grupos %}
+            <li>
+                <!-- Enlace hacia la lista de usuarios de este grupo -->
+                <a href="{% url 'usuarios_por_grupo' grupo.id %}">
+                    {{ grupo.name }}
+                </a>
+                <span>({{ grupo.user_set.count }} usuarios)</span>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p>No hay grupos creados en este espacio.</p>
+{% endif %}
+
+usuarios_biblioteca.html (Ajuste menor)
+
+Como ahora grupo es un objeto Group completo (y no solo un texto) y get_object_or_404 valida su existencia antes de renderizar, puedes simplificar tu plantilla actual:
+html
+<h2>Usuarios en el grupo: {{ grupo.name }}</h2>
+
+<a href="{% url 'lista_grupos' %}">← Volver a la lista de grupos</a>
+
+<ul>
+    {% for usuario in usuarios %}
+        <li>
+            {{ usuario.username }} ({{ usuario.email }})
+            - <a href="{% url 'usuario_update' usuario.pk %}">Editar</a>
+            - <a href="{% url 'usuario_delete' usuario.pk %}">Eliminar</a>
+        </li>
+    {% empty %}
+        <li>Este grupo aún no tiene usuarios asignados.</li>
+    {% endfor %}
+</ul>
+
+Consideración adicional sobre "creados por el superusuario"
+
+Por defecto, el modelo Group y el modelo User de Django no guardan qué usuario los creó (created_by).
+• Si en tu aplicación solo el superusuario del tenant tiene permisos para crear grupos y usuarios, el código anterior funciona tal cual sin cambios en tus modelos.
+• Si otros roles también pueden crear grupos o usuarios y necesitas filtrar estrictamente los creados por el superusuario, deberías añadir un campo creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, ...) en tu modelo de usuario personalizado (y en un modelo personalizado o perfil de grupo) y filtrar con .filter(creado_por__is_superuser=True).
+
+    ***
+
+En mi proyecto django-tenants en desarrollo de usuarios aislados por tenant, tengo un modelo que debe tener dos campos de tipo models.ImageField, uno de ellos debe cargar una imagen, y el otro debe crear y guardar un código qr con los datos de los otros campos que no son de imagenes, ambas imágenes guardadadas en un directorio dedicado a cada uno de los campos correspondientes dentro de un directorio llamado media en la raiz del proyecto. Si uso django_tenants.files.storage.TenantFileSystemStorage en el parámetro STORAGE de settings.py, puesto que uso django 5.2, como lo implemento ?
+
+Para implementar esto en Django 5.2 usando django-tenants, debes configurar STORAGES en tu settings.py y sobrescribir el método save() de tu modelo para generar el QR en memoria usando BytesIO y ContentFile, permitiendo que TenantFileSystemStorage aísle automáticamente los archivos por esquema (tenant).
+
+1. Configuración en settings.py
+
+En Django 4.2+ (incluido Django 5.2), DEFAULT_FILE_STORAGE fue reemplazado por el diccionario STORAGES. Al usar TenantFileSystemStorage, django-tenants creará automáticamente una subcarpeta con el schema_name del tenant activo dentro de MEDIA_ROOT.
+python
+# settings.py
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Ruta física en la raíz del proyecto
+MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_URL = '/media/'
+
+# Configuración de almacenamiento para Django 5.2 + django-tenants
+STORAGES = {
+    "default": {
+        "BACKEND": "django_tenants.files.storage.TenantFileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
+
+# Requerido por django-tenants para rutas de archivos por tenant
+MULTITENANT_RELATIVE_MEDIA_ROOT = ""
+
+2. Implementación del Modelo (models.py)
+
+Asegúrate de tener instaladas las librerías necesarias: pip install qrcode[pil] Pillow.
+En el modelo, define el parámetro upload_to para separar los directorios de cada campo. Luego, intercepta el guardado para generar el QR antes de persistir el archivo.
+python
+import qrcode
+from io import BytesIO
+from django.core.files.base import ContentFile
+from django.db import models
+
+class PerfilUsuario(models.Model):
+    # Otros campos de datos (no imágenes)
+    nombre = models.CharField(max_length=150)
+    documento = models.CharField(max_length=50)
+    email = models.EmailField()
+
+    # Campo 1: Imagen subida por el usuario
+    # Se guardará en: media/<schema_name>/fotos_perfil/archivo.jpg
+    foto = models.ImageField(
+        upload_to='fotos_perfil/', 
+        blank=True, 
+        null=True
+    )
+
+    # Campo 2: Código QR autogenerado
+    # Se guardará en: media/<schema_name>/codigos_qr/qr_<id>.png
+    codigo_qr = models.ImageField(
+        upload_to='codigos_qr/', 
+        blank=True, 
+        null=True,
+        editable=False  # Opcional: evita que se edite manualmente en el Admin
+    )
+
+    def generar_qr(self):
+        # 1. Construir la cadena con los datos de los otros campos
+        datos_qr = (
+            f"Nombre: {self.nombre}\n"
+            f"Documento: {self.documento}\n"
+            f"Email: {self.email}"
+        )
+
+        # 2. Configurar y crear la imagen QR
+        qr = qrcode.QRCode(
+            version=1,
+            error_correction=qrcode.constants.ERROR_CORRECT_L,
+            box_size=10,
+            border=4,
+        )
+        qr.add_data(datos_qr)
+        qr.make(fit=True)
+
+        img = qr.make_image(fill_color="black", back_color="white")
+
+        # 3. Guardar la imagen en un buffer de memoria
+        buffer = BytesIO()
+        img.save(buffer, format='PNG')
+        buffer.seek(0)
+
+        # 4. Asignar al ImageField sin disparar un nuevo save() del modelo
+        nombre_archivo = f"qr_{self.documento or 'registro'}.png"
+        self.codigo_qr.save(nombre_archivo, ContentFile(buffer.read()), save=False)
+
+    def save(self, *args, **kwargs):
+        # Si ya existía un QR previo, puedes eliminarlo aquí para no acumular archivos basura
+        if self.pk:
+            try:
+                registro_anterior = PerfilUsuario.objects.get(pk=self.pk)
+                if registro_anterior.codigo_qr:
+                    registro_anterior.codigo_qr.delete(save=False)
+            except PerfilUsuario.DoesNotExist:
+                pass
+
+        # Generar el nuevo QR con los datos actuales
+        self.generar_qr()
+
+        # Guardar el modelo completo (TenantFileSystemStorage gestionará la ruta del tenant)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.nombre
+
+3. Estructura de directorios resultante
+
+Gracias a TenantFileSystemStorage y a la configuración de upload_to, cuando guardes registros desde dos tenants distintos (por ejemplo, empresa_a y empresa_b), Django organizará los archivos de la siguiente manera en la raíz de tu proyecto:
+Show Code
+Download diagram SVG
+
+Puntos clave a tener en cuenta
+
+• save=False en self.codigo_qr.save(...): Es fundamental pasar save=False dentro de generar_qr(). Si no lo haces, llamará de nuevo al save() del modelo y provocará un bucle infinito (RecursionError).
+• Uso del id en el QR: Si necesitas incluir self.id (la clave primaria) dentro del texto del QR, ten en cuenta que en registros nuevos self.id es None antes del primer super().save(). En ese caso, guarda primero el modelo, genera el QR y actualiza solo ese campo usando super().save(update_fields=['codigo_qr']).
+• Servir archivos en desarrollo (urls.py): Para visualizar las imágenes en tu entorno local mientras DEBUG = True, asegúrate de añadir la configuración estática en el urls.py principal (público/tenant):python
+from django.conf import settings
+from django.conf.urls.static import static
+
+urlpatterns = [
+    # ... tus rutas ...
+] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT) 
+
+    ***
+
+Cómo implementar una api django rest framework y simple jwt, en una aplicación dedicada para dicha api en mi proyecto django-tenants de usuarios aislados por tenant ?
+
+
+1. Arquitectura de Apps y settings.py
+
+Dado que tus usuarios están aislados por tenant (el modelo User reside en el esquema de cada cliente y no en public), tanto la app de usuarios como la nueva app dedicada para la API deben vivir exclusivamente en TENANT_APPS.
+python
+# settings.py
+
+SHARED_APPS = [
+    'django_tenants',
+    'tu_app_tenants',  # Donde están tus modelos Tenant y Domain
+    'django.contrib.contenttypes',
+    # Otras apps globales (sin auth ni users)
+]
+
+TENANT_APPS = [
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.admin',
+    
+    # Apps de terceros para la API
+    'rest_framework',
+    'rest_framework_simplejwt',
+    # Si usas blacklist de tokens, DEBE ir aquí para aislarse por tenant:
+    # 'rest_framework_simplejwt.token_blacklist',
+
+    # Tus apps aisladas por tenant
+    'users',  # Tu app de usuarios aislados
+    'api',    # Tu nueva app dedicada exclusivamente a la API
+]
+
+INSTALLED_APPS = list(SHARED_APPS) + [app for app in TENANT_APPS if app not in SHARED_APPS]
+Nota sobre MIDDLEWARE: Asegúrate de que django_tenants.middleware.main.TenantMainMiddleware sea el primer middleware en tu lista, antes de AuthenticationMiddleware. Esto garantiza que el esquema de la base de datos cambie al del tenant antes de que DRF o Simple JWT intenten autenticar al usuario.
+
+2. Seguridad Crítica: Evitar fugas de tokens entre Tenants
+
+Por defecto, Simple JWT firma los tokens usando el SECRET_KEY global de Django. Si el User(id=5) del Tenant A obtiene un token, y lo envía en una petición hacia el dominio del Tenant B, Simple JWT buscará el user_id=5 en el esquema del Tenant B, autenticándolo como el usuario 5 del Tenant B.
+Para evitar esta vulnerabilidad, debes incrustar el schema_name dentro del token JWT y validarlo en cada petición.
+
+Paso A: Personalizar el Serializer del Token (en tu app api)
+
+Crea un serializer personalizado que añada el schema_name al payload del token al momento de hacer login:
+python
+# api/serializers.py
+from django.db import connection
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+
+class TenantTokenObtainPairSerializer(TokenObtainPairSerializer):
+    @classmethod
+    def get_token(cls, user):
+        token = super().get_token(user)
+        # Guardamos el esquema actual dentro del payload del JWT
+        token['tenant_schema'] = connection.schema_name
+        return token
+
+Paso B: Personalizar la Clase de Autenticación JWT
+
+Crea una clase que herede de JWTAuthentication para verificar que el token pertenezca al tenant que está recibiendo la petición:
+python
+# api/authentication.py
+from django.db import connection
+from rest_framework_simplejwt.authentication import JWTAuthentication
+from rest_framework_simplejwt.exceptions import InvalidToken
+
+class TenantJWTAuthentication(JWTAuthentication):
+    def get_user(self, validated_token):
+        token_schema = validated_token.get('tenant_schema')
+        current_schema = connection.schema_name
+
+        # Si el esquema del token no coincide con el esquema de la URL actual, rechazamos
+        if not token_schema or token_schema != current_schema:
+            raise InvalidToken("El token no pertenece a este tenant.")
+
+        return super().get_user(validated_token)
+
+Paso C: Configurar DRF en settings.py
+
+Apunta DEFAULT_AUTHENTICATION_CLASSES a tu nueva clase segura:
+python
+# settings.py
+from datetime import timedelta
+
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'api.authentication.TenantJWTAuthentication',
+    ),
+    'DEFAULT_PERMISSION_CLASSES': (
+        'rest_framework.permissions.IsAuthenticated',
+    ),
+}
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
+    'TOKEN_OBTAIN_SERIALIZER': 'api.serializers.TenantTokenObtainPairSerializer',
+}
+
+3. Rutas en la App Dedicada (api)
+
+Configura las vistas y rutas de autenticación dentro de tu aplicación api.
+python
+# api/views.py
+from rest_framework_simplejwt.views import TokenObtainPairView
+from .serializers import TenantTokenObtainPairSerializer
+
+class TenantTokenObtainPairView(TokenObtainPairView):
+    serializer_class = TenantTokenObtainPairSerializer
+python
+# api/urls.py
+from django.urls import path
+from rest_framework_simplejwt.views import TokenRefreshView
+from .views import TenantTokenObtainPairView
+
+urlpatterns = [
+    path('token/', TenantTokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    # Aquí irán el resto de los endpoints de tu API (routers, views, etc.)
+]
+Luego, incluye api.urls en el archivo urls.py de tus tenants (TENANT_URLCONF o tu ROOT_URLCONF principal si compartes rutas):
+python
+# proyecto/urls.py
+from django.urls import path, include
+
+urlpatterns = [
+    # ... tus otras rutas ...
+    path('api/v1/', include('api.urls')),
+]
+
+4. Migraciones y Pruebas
+
+1. Ejecutar migraciones: Como añadiste apps a TENANT_APPS (por ejemplo, si decides activar token_blacklist), debes correr el comando específico de django-tenants para que las tablas se creen en cada esquema de cliente:
+bash
+python manage.py migrate_schemas --tenant
+
+2. Flujo de prueba:
+	• Haz un POST a http://tudominio.com con username y password de un usuario existente en cliente1.
+	• Recibirás el access y refresh token.
+	• Si usas ese access token en http://tudominio.com, funcionará correctamente.
+	• Si intentas usar ese mismo token en http://tudominio.com, TenantJWTAuthentication arrojará un error 401 Unauthorized indicando que el token no pertenece a ese tenant.
+    

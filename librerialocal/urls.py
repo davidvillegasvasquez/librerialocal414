@@ -36,8 +36,9 @@ urlpatterns = [path('admin/', admin.site.urls),
     path('apiauth/auth/', include('dj_rest_auth.urls')),
     path('apiauth/auth/registration/', include('dj_rest_auth.registration.urls')),
     path('api-ninja/', apiXXX.urls), #api implementada a nivel de proyecto
-    #path('ninja-api/', include('ninjaApi.urls')), #api implementada en una app dedicada.
+    path('api/v1/', include('api.urls')), 
 ]
+
 #Configuramos los estáticos para uso en desarrollo:
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 #Para fotos y otras multimedias:
