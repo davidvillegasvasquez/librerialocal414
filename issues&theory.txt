@@ -1225,4 +1225,53 @@ python manage.py migrate_schemas --tenant
 	• Recibirás el access y refresh token.
 	• Si usas ese access token en http://tudominio.com, funcionará correctamente.
 	• Si intentas usar ese mismo token en http://tudominio.com, TenantJWTAuthentication arrojará un error 401 Unauthorized indicando que el token no pertenece a ese tenant.
+
+    ***
+
+En mi proyecto django-tenants en desarrollo de usuarios aislados por tenant, implemante una app dedicada para hacer una api django rest framework y simple jwt llamada api, con la intención que mi app flet se conecte con mi proyecto django-tenants. Para manejar dicha conexión, hice en mi app flet la clase "SesionJWT", que tiene el método async def handle_login(self): try: # Consumo de tu endpoint de DRF async with httpx.AsyncClient() as client: response = await client.post( f"{API_URL}/login/", json={"email": self.usuario, "password": self.password} ) if response.status_code == 200: data = response.json() self.tokenAcceso = data["access"] self.tokenRefres = data["refresh"] self.pagina.run_task(self.monitor_token_expiry) # Ajusta esto según el tiempo de vida de tu JWT (ej: 300 segundos) self.expira_a = asyncio.get_event_loop().time() + 60 await self.pagina.push_route("/todo") else: self.error_text = "Credenciales inválidas. Vuelva intentar." self.pagina.update() except Exception as ex: self.error_text = f"Error de conexión: {ex}. Intente de nuevo." self.pagina.update(), con API_URL = "http://yacambu.localhost:8000/apiauth/auth" siendo yacambu uno de los tenant, pero no se conecta mostrando el siguiente error: Not Found: /apiauth/auth/login/ [22/Dec/2026 18:48:26] "POST /apiauth/auth/login/ HTTP/1.1" 404 2401. Cómo solucionarlo ?
+
+El error Not Found: /apiauth/auth/login/ (404) significa que la petición llegó bien al servidor de Django en el subdominio yacambu.localhost, pero Django no encontró esa ruta registrada en su configuración de URLs.
+En django-tenants, el problema más común para un 404 en un subdominio ocurre por dónde están declaradas las rutas (PUBLIC_SCHEMA_URLCONF vs ROOT_URLCONF) o por un error de escritura en los urls.py.
+
+1. Revisa TENANT_APPS y ROOT_URLCONF (Causa más probable)
+
+En django-tenants, cada tenant usa el archivo definido en ROOT_URLCONF (generalmente mi_proyecto/urls.py), mientras que el esquema público usa PUBLIC_SCHEMA_URLCONF.
+• Verifica tu settings.py: Tu app api (donde tienes las vistas de login) debe estar dentro de TENANT_APPS. Si solo está en SHARED_APPS, sus modelos o rutas podrían no cargarse en el contexto del tenant.
+• Verifica tu ROOT_URLCONF (mi_proyecto/urls.py): Asegúrate de que la ruta /apiauth/ esté incluida en el urls.py principal de los tenants, y no únicamente en el urls_public.py.
+python
+# mi_proyecto/urls.py (el que apunta ROOT_URLCONF)
+from django.urls import include, path
+
+urlpatterns = [
+    # ... otras rutas del tenant
+    path("apiauth/", include("api.urls")),  # <-- Debe estar aquí
+]
+
+2. Revisa la doble ruta en api/urls.py
+
+Fíjate en la URL exacta que estás llamando desde Flet:
+http://yacambu.localhost:8000 + /apiauth + /auth + /login/
+Esto significa que debes tener tres niveles concatenados:
+1. En mi_proyecto/urls.py: path('apiauth/', include('api.urls'))
+2. En api/urls.py: path('auth/login/', ...) (o path('auth/', include(...)) y dentro path('login/', ...)).
+Si en tu api/urls.py pusiste directamente path('login/', ...), entonces la URL real es http://yacambu.localhost (sin el /auth intermedio).
+
+3. Verifica ALLOWED_HOSTS en Django
+
+Aunque el log muestra que Django procesó la petición, asegúrate de que en settings.py tengas habilitados los subdominios locales para evitar bloqueos de cabeceras Host:
+python
+ALLOWED_HOSTS = [".localhost", "127.0.0.1"]
+
+4. Prueba rápida para confirmar la ruta exacta
+
+Antes de tocar el código en Flet, verifica en tu terminal o con herramientas como Postman / cURL / Thunder Client qué URL responde:
+bash
+curl -X POST http://yacambu.localhost \
+     -H "Content-Type: application/json" \
+     -d '{"email": "tu_correo@ejemplo.com", "password": "tu_password"}'
+• Tip extra en Django: Si tienes DEBUG = True, al hacer esa petición con curl (o abrir http://yacambu.localhost en el navegador), Django te imprimirá en la respuesta HTML la lista exacta de todas las URLs que sí existen para ese tenant. Ahí verás de inmediato cómo quedó formada la ruta.
+
+5. Ojo con el campo email en SimpleJWT
+
+Una vez resuelvas el 404, ten en cuenta que por defecto TokenObtainPairView de SimpleJWT espera el campo username, no email (a menos que hayas configurado USERNAME_FIELD = 'email' en tu modelo de usuario personalizado). Si no lo has cambiado, cuando corrijas la URL te dará un error 400 Bad Request pidiendo "username".
     
