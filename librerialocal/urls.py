@@ -36,7 +36,8 @@ urlpatterns = [path('admin/', admin.site.urls),
     #path('apiauth/auth/', include('dj_rest_auth.urls')),
     #path('apiauth/auth/registration/', include('dj_rest_auth.registration.urls')),
     #path('api-ninja/', apiXXX.urls), #api implementada a nivel de proyecto
-    path('api/', include('api.urls')), 
+    path('api/', include('api.urls')),
+    path('', include('usuarios.urls')), 
 ]
 
 #Configuramos los estáticos para uso en desarrollo:

@@ -1,0 +1,313 @@
+Al ir a el enlace con la etiqueta {% url 'crear_usuario' %} en
+  base1.html, me sale este error: Internal Server Error: /catalogo/
+  Traceback (most recent call last):
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/ha
+  ndlers/exception.py",
+  line 55, in inner
+      response = get_response(request)
+                 ^^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/core/ha
+  ndlers/base.py",
+  line 198, in _get_response
+      response = wrapped_callback(request, *callback_args,
+  **callback_kwargs)
+  
+  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/librerialocal/catalogo/views.py",
+  line 34, in inicio
+      return
+  render(solicitud,'base1-inicio.html',context={'cant_libros':num_libros,
+  'cant_instancias':LibroInstancia.objects.count(),
+  'cant_inst_dispon':num_instan_disponi,'cant_autores':num_autores,
+  'cant_generos':Genero.objects.count(), 'cantVisitas':numeroDeVisitas})
+  
+  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/shortcu
+  ts.py",
+  line 25, in render
+      content = loader.render_to_string(template_name, context, request,
+  using=using)
+  
+  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/loader.py",
+  line 62, in render_to_string
+      return template.render(context, request)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/backends/django.py",
+  line 107, in render
+      return self.template.render(context)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/base.py",
+  line 174, in render
+      return self._render(context)
+             ^^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/base.py",
+  line 166, in _render
+      return self.nodelist.render(context)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/base.py",
+  line 1091, in render
+      return SafeString("".join([node.render_annotated(context) for node
+  in self]))
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/base.py",
+  line 1052, in render_annotated
+      return self.render(context)
+             ^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/loader_tags.py",
+  line 160, in render
+      return compiled_parent._render(context)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/base.py",
+  line 166, in _render
+      return self.nodelist.render(context)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/base.py",
+  line 1091, in render
+      return SafeString("".join([node.render_annotated(context) for node
+  in self]))
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/base.py",
+  line 1052, in render_annotated
+      return self.render(context)
+             ^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/loader_tags.py",
+  line 66, in render
+      result = block.nodelist.render(context)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/base.py",
+  line 1091, in render
+      return SafeString("".join([node.render_annotated(context) for node
+  in self]))
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/base.py",
+  line 1052, in render_annotated
+      return self.render(context)
+             ^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/defaulttags.py",
+  line 333, in render
+      return nodelist.render(context)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/base.py",
+  line 1091, in render
+      return SafeString("".join([node.render_annotated(context) for node
+  in self]))
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/base.py",
+  line 1052, in render_annotated
+      return self.render(context)
+             ^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/defaulttags.py",
+  line 333, in render
+      return nodelist.render(context)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/base.py",
+  line 1091, in render
+      return SafeString("".join([node.render_annotated(context) for node
+  in self]))
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/base.py",
+  line 1052, in render_annotated
+      return self.render(context)
+             ^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/defaulttags.py",
+  line 333, in render
+      return nodelist.render(context)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/base.py",
+  line 1091, in render
+      return SafeString("".join([node.render_annotated(context) for node
+  in self]))
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/base.py",
+  line 1052, in render_annotated
+      return self.render(context)
+             ^^^^^^^^^^^^^^^^^^^^
+    File
+  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/templat
+  e/defaulttags.py",
+  line 511, in render
+      url = reverse(view_name, args=args, kwargs=kwargs,
+  current_app=current_app)
+  
+  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File
+[?5W  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/urls/ba
+  se.py",
+  line 98, in reverse
+      resolved_url = resolver._reverse_with_prefix(view, prefix, *args,
+      resolved_url = resolver._reverse_with_prefix(view, prefix, *args,
+  **kwargs)
+  
+  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File
+[?5W  "/home/david/Documentos/Informática/LaWeb/BackEnd/django/proyectos/proy
+  ectolibrerialocal414/env414/lib/python3.12/site-packages/django/urls/re
+  solvers.py",
+  line 842, in _reverse_with_prefix
+      raise NoReverseMatch(msg)
+  django.urls.exceptions.NoReverseMatch: Reverse for 'crear_usuario' not
+  found. 'crear_usuario' is not a valid view function or pattern name..
+  Cómo solucionarlo ?
+
+● Ran 2 commands (find . -maxdepth 4 -... · grep -rn "crear_usua...)
+● Explored 9 files (librerialocal/urls.py, catal...) (ctrl+o to expand)
+
+▸ Thought for 5s
+
+  Causa del error
+  
+
+[?5W  Causa del error
+  
+  El error ocurre al renderizar /catalogo/ porque
+  catalogo/templates/base1.html:74-75 contiene {% url 'crear_usuario'  
+[?5W  %} (y {% url 'lista_usuarios_grupo' ... %}), pero el archivo         
+  usuarios/urls.py:6-12 no está incluido en                            
+  librerialocal/urls.py:29-40.                                         
+[?5W  ──────
+  Solución principal
+  
+  En librerialocal/urls.py:29-40, incluye usuarios.urls dentro de      
+[?5W  urlpatterns:
+                                                                       
+    urlpatterns = [                                                    
+        path('admin/', admin.site.urls),                               
+        path('catalogo/', include('catalogo.urls')),                   
+[?5W        path('', Redirec.as_view.as_view(url=atalogo/',
+        permanent=True)),=T  .as_view(url=
+        permanent=True)),                                              
+[?5W        path('accounts/', include('allauth.urls')),
+        path('apitoken/token/', TokenObtainPairView.as_view(),         
+        name='token_obtain_pair'),                 .a
+        path='apitoken/token/refresh/', TokenRefreshView.as_view(),    
+        name='token_refresh'),                          .a
+        path='api/', include('api.urls')),              .a
+        path='', include('usuarios.urls')),  # <-- Agregar esta línea  
+    ]       ='
+  
+  │ Usa path('', ...) porque las rutas de usuarusuarios/urls.py:7-11   
+  │ empiezan con 'usuarios/' (si pusieras usuarusuarios/urls.py:7-11   
+  │ quedarían duplicadas como /usuarios/ususuarusuarios/urls.py:7-11   
+  │ Usa path('', ...) porque las rutas de usuarios/urls.py:7-11 ya     
+[?5W  │ empiezan con 'usuarios/' (si pusieras path('usuarios/', ...)       
+  │ quedarían duplicadas como /usuarios/usuarios/crear-usuario/).      
+  ──────
+  Errores adicionales que aparecerán justo después                     
+[?5W  
+                                                                       
+[?5W  Al incluir usuarios.urls, Django cargará usuarios/views.py y         Al incluir usuarios.urls, Django cargará usuarios/views.py y         
+  encontrarás estos problemas:                                         
+                                                                       
+  1. Imports faltantes en usuarios/views.py:1-7: se usan login_required,
+  never_cache, HttpResponseRedirect, reverse, reverse_lazy, generic,   
+  UpdateView y DeleteView sin importarlos (lanzará NameError). Agrega: 
+    from django.contrib.auth.decorators import login_required,         
+    user_passes_test                                                   
+    from django.views.decorators.cache import never_cache              
+    from django.http import HttpResponseRedirect                       
+    from django.urls import reverse, reverse_lazy                      
+    from django.views import generic                                   
+    from django.views.generic.edit import UpdateView, DeleteView       
+                                                                       
+  2. Nombre de parámetro y nombre de grupo desalineados en             
+  lista_usuarios_grupo:                                                
+      • En usuarios/urls.py:8 el parámetro se llama                    
+      <str:miembros_de_la_libreria>, pero en UsuariosPorGrupoListView  
+      lees self.kwargs.get('grupo_nombre', 'miembros de la libreria'). 
+[?5W      Conviene cambiar la ruta a:
+        path('usuarios/<str:grupo_nombre>/',
+        views.UsuariosPorGrupoListView.as_view(),
+        name='lista_usuarios_grupo'),
+  
+      • En catalogo/templates/base1.html:75 envías
+      'miembros_de_la_libreria' (con guiones bajos), mientras que en   
+      crear_usuario_inferior buscas 'miembros de la libreria' (con     
+      espacios). Alinea el texto al nombre exacto del grupo en la base 
+      de datos:
+        <a href="{% url 'lista_usuarios_grupo' 'miembros de la         
+        libreria' %}" class="w3-bar-item w3-button">Listar usuarios</a>
+  
+
+
+  Si quieres que aplique estos cambios directamente en los archivos,   
+  indícamelo.

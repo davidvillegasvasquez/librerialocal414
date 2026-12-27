@@ -1275,3 +1275,54 @@ curl -X POST http://yacambu.localhost \
 
 Una vez resuelvas el 404, ten en cuenta que por defecto TokenObtainPairView de SimpleJWT espera el campo username, no email (a menos que hayas configurado USERNAME_FIELD = 'email' en tu modelo de usuario personalizado). Si no lo has cambiado, cuando corrijas la URL te dará un error 400 Bad Request pidiendo "username".
     
+    ***
+
+cuál es el orden de ejecución de migraciones en un proyecto de framework django-tenants de usuarios aislados completamente por tenant ?
+
+En un proyecto con django-tenants donde los usuarios están completamente aislados por tenant (es decir, tu app de usuarios o django.contrib.auth está dentro de TENANT_APPS y no en SHARED_APPS), el orden de ejecución de las migraciones es crítico para evitar errores de dependencias (Relation does not exist o InconsistentMigrationHistory).
+El orden estricto que debes seguir tanto en la configuración inicial como en los despliegues es el siguiente:
+
+1. Configuración inicial (Primer despliegue)
+
+Cuando levantas la base de datos desde cero, debes seguir estos 4 pasos exactos:
+
+Paso 1: Migrar el esquema público (public)
+
+Primero se crean las tablas compartidas (como la tabla donde se registran los tenants y sus dominios).
+bash
+python manage.py migrate_schemas --shared
+• ¿Qué hace? Ejecuta únicamente las migraciones de las aplicaciones listadas en SHARED_APPS dentro del esquema public.
+• Nota: Como los usuarios están aislados, auth y tu app de users no se migrarán aquí.
+
+Paso 2: Crear el Tenant Público (obligatorio en django-tenants)
+
+Antes de migrar esquemas de tenants, django-tenants exige que exista un registro en la base de datos que represente al esquema public (generalmente asociado al dominio principal o localhost).
+• Puedes crearlo mediante el shell de Django (python manage.py shell) o con un comando personalizado.
+• Importante: Al guardar este primer tenant (schema_name='public'), asegúrate de que auto_create_schema = True no intente ejecutar migraciones de TENANT_APPS sobre public (por defecto django-tenants maneja esto si AUTH_USER_MODEL no está en SHARED_APPS, pero si tienes problemas, crea el objeto con tenant.auto_create_schema = False y luego ejecuta el siguiente paso).
+
+Paso 3: Crear tu(s) Tenant(s) de clientes
+
+Creas los tenants reales (ej. cliente1, cliente2). Si tienes auto_create_schema = True en tu modelo TenantMixin, al hacer .save() en Python se ejecutará automáticamente el siguiente paso para ese tenant específico.
+
+Paso 4: Migrar los esquemas de los Tenants (--tenant)
+
+Si creaste los tenants sin auto_create_schema o necesitas aplicar migraciones a todos los tenants existentes:
+bash
+python manage.py migrate_schemas --tenant
+• ¿Qué hace? Recorre cada esquema en la base de datos (excepto public) y ejecuta las migraciones de TENANT_APPS (aquí es donde se crean auth_user, sessions, admin, permisos y tus modelos de negocio).
+
+2. Flujo en cada despliegue (Producción / CI/CD)
+
+Una vez que el proyecto ya está en marcha y haces cambios en los modelos (generando nuevos archivos con makemigrations), cada despliegue debe ejecutar exactamente dos comandos en este orden:
+1. Actualizar tablas compartidas:bash
+python manage.py migrate_schemas --shared
+2. Actualizar tablas de todos los clientes:bash
+python manage.py migrate_schemas --tenant
+(Nota: Ejecutar python manage.py migrate_schemas sin banderas ejecuta ambos en ese mismo orden automáticamente, pero separarlos en tus scripts de CI/CD te da mejor control y visibilidad de errores).
+
+⚠️ Reglas de oro para que este orden no falle
+
+Para que el aislamiento de usuarios funcione sin chocar con el orden de migraciones, verifica tu settings.py:
+• SHARED_APPS: Debe contener únicamente django_tenants, la app donde vive tu modelo de Tenant y Domain, y utilidades que no dependan de usuarios (ej. contenttypes). No incluyas django.contrib.auth ni django.contrib.admin aquí.
+• TENANT_APPS: Debe contener django.contrib.auth, django.contrib.contenttypes, django.contrib.sessions, django.contrib.admin y tu app personalizada de users (junto con el resto de tus apps de negocio).
+• Foreign Keys prohibidas: Ningún modelo en SHARED_APPS puede tener una ForeignKey apuntando a settings.AUTH_USER_MODEL (ni a ningún modelo de TENANT_APPS), ya que en el Paso 1 la tabla de usuarios aún no existe en el esquema public.

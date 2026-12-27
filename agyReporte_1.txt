@@ -1,0 +1,635 @@
+Audita este proyecto completo de django-tenants de usuarios personalizados completamente aislados por tenant en modo de solo lectura (no edites archivos ni ejecutes comandos destructivos).
+Mapea primero la estructura del repositorio (apps, urls, settings, migraciones, tests y dependencias).
+Evalúa:
+1. Seguridad: SECRET_KEY, DEBUG, ALLOWED_HOSTS, CSRF/CORS, autenticación, permisos, exposición de secretos y SQLi/XSS.
+2. Arquitectura y datos: modelos, relaciones, índices, migraciones pendientes o conflictivas, N+1 queries y transacciones.
+3. Vistas/APIs y formularios: validaciones, manejo de errores, serialización y acoplamiento.
+4. Pruebas y mantenibilidad: cobertura, pruebas frágiles, código muerto y deuda técnica.
+
+Devuelve un informe ordenado por severidad (Crítico, Alto, Medio, Bajo) con ruta de archivo, línea aproximada, motivo y fix propuesto. Al final, propón un plan de remediación por fases sin aplicarlo todavía.
+
+Respuesta:
+
+Audita este proyecto completo de django-tenants de usuarios
+[?5W  personalizados completamente aislados por tenant en modo de solo
+  lectura (no edites archivos ni ejecutes comandos destructivos).
+  Mapea primero la estructura del repositorio (apps, urls, settings,
+  migraciones, tests y dependencias).
+  Evalúa:
+[?5W  1. Seguridad: SECRET_KEY, DEBUG, ALLOWED_HOSTS, CSRF/CORS,
+  autenticación, permisos, exposición de secretos y SQLi/XSS.
+  2. Arquitectura y datos: modelos, relaciones, índices, migraciones
+  pendientes o conflictivas, N+1 queries y transacciones.
+  3. Vistas/APIs y formularios: validaciones, manejo de errores,
+  serialización y acoplamiento.
+  serialización y acoplamiento.
+  4. Pruebas y mantenibilidad: cobertura, pruebas frágiles, código muerto
+  y deuda técnica.
+  
+[?5W  Devuelve un informe ordenado por severidad (Crítico, Alto, Medio, Bajo)
+  con ruta de archivo, línea aproximada, motivo y fix propuesto. Al
+  final, propón un plan de remediación por fases sin aplicarlo todavía.
+
+○ Thought for 42.4s (Repository configuration shows an anomaly where...)
+● Ran 2 commands (find . -maxdepth 4 -... · ls -la; which python...)
+● Explored 6 files (settings.py, urls.py, adapters.py, +3)
+… 57 more actions (52 reads, 5 commands) …
+● Ran 2 commands (python3 manage.py ch... · git ls-files)
+● Explored 3 files (navPorAutorYsusLibJS.html, w...) (ctrl+o to expand)
+
+   Auditoría técnica en modo solo lectura — librerialocal (django-     
+  tenants) 
+  
+  No se modificó ningún archivo ni se ejecutó ningún comando           
+  destructivo.
+  Nota de verificación: el entorno /usr/bin/python3 actual es      Python
+  3.6.9 y no tiene Django instalado, por lo que manage.py check y
+⣯ ✓ 6  showmions no pudieron ejecutarse contra PostgreSQL; la auditorí   a
+  se basa en lectura estática del repositorio e historial git. Se det       ✓ 6/6 steps · Generating...
+  detectó además un cambio sin commitear en [api/                      ───
+  [api/urls.py](file:///home/david/Documentoapi/urls.py:9-10api/urls.py:9-10(dj_rest_auth comentado) y el archivo     api/uapi/urls.py:9-10ado
+antigravit                                  api/urls.py:9-10api/urls.py:9-10antigravityCLI.txt.                            api/urls.py:9-10
+  ──────                                    api/uapi/urls.py:9-10      ───
+  Mapa de estructura del repos     itorio        api/urls.py:9-10
+                                            api/uapi/urls.py:9-10
+   Área                             │ Rutas api/uapi/urls.py:9-10
+  ──────────────────────────────────┼───────api/urls.py:9-10:9-10──────
+  detectó además un cambio sin commitear en api/urls.py:9-10           
+[?5W  (dj_rest_auth comentado) y el archivo no rastreado
+  antigravityCLI.txt.
+  ──────
+  Mapa de estructura del repositorio
+  
+   Área              │ Rutas principales
+  ───────────────────┼─────────────────────────────────────────────────
+                                  │ migrations/0001_initial.py
+                                  │ usuarios/managerusuarios/managers.py
+   Plantillas y estáticos         │ templates/account/login.html,
+                                                                       
+   Área                           │ Rutas principales
+  ────────────────────────────────┼────────────────────────────────────
+   Proyecto y config              │ librerialocal/settings.py,
+                                  │ librerialocal/urls.py,
+                                  │ librerialocal/adapters.py,
+                                  │ librerialocal/apiNinja.py,
+                                  │ librerialocal/wsgi.py,
+                                  │ librerialocal/asgi.py
+   App clientes (shared)          │ clientes/models.py (Client,
+                                  │ Domain), clientes/views.py,
+                                  │ clientes/urls_public.py,
+                                  │ migrations/0001_initial.py
+   App usuarios (shared + tenant) │ usuarios/models.py (CustomUser),
+                                  │ usuarios/managers.py,
+                                  │ usuarios/admin.py,
+                                  │ migrations/0001_initial.py
+   App catalogo (tenant)          │ catalogo/models.py (Genero, Libro,
+                                  │ LibroInstancia, Autor, Lenguaje),
+                                  │ catalogo/views.py,
+                                  │ catalogo/forms.py,
+                                  │ catalogo/urls.py,
+                                  │ catalogo/admin.py,
+                                  │ migrations/0001_initial.py,
+                                  │ 0002_initial.py
+   App api (tenant, DRF + JWT)    │ api/authentication.py,
+                                  │ api/serializadores.py,
+                                  │ api/views.py, api/urls.py, sin
+                                  │ migraciones
+   App ninjaApi                   │ ninjaApi/urls.py,
+                                  │ ninjaApi/views.py (esqueleto
+                                  │ vacío, no registrada en
+                                  │ INSTALLED_APPS)
+   Plantillas y estáticos         │ templates/account/login.html,
+                                  │ templates/plantillasPersonalizadas
+                                  │ /, catalogo/templates/ (30+
+                                  │ archivos),
+[?5W                                  │ clientes/templates/landing.html,
+                                       │ staticfiles/ (versionado en git),
+                                      │ media/yacambu/ (versionado en git)
+   Pruebas                        │ catalogo/tests.py, api/tests.py,
+                                  │ clientes/tests.py,
+                                  │ usuarios/tests.py,
+                                  │ ninjaApi/tests.py (todas vacías)
+   Dependencias y otros           │ requirequirements.txtngo 6.0.3,
+   Dependencias y otros           │ requirements.txt (Django 6.0.3,
+[?5W                                  │ django-tenants 4.1.3, DRF 3.17.1,
+                                      │ simplejwt 5.5.1, allauth 65.16.1,
+                                      │ dj-rest-auth 7.2.0, WeasyPrint
+                                      │ 52.5, etc.giti.gitignoreorenv (no
+                                  │ 52.5, etc.), .gitignore, .env (no
+[?5W                                  │ versionado), db.sqlite3
+                                  │ (versionado)
+[?5W  ──────
+  Hallazgos por severidad
+  
+  🔴 Crítico                                                           
+  
+  🔴 Crítico                                                           
+[?5W  
+       1. Exposición masiva de código fuente, secretos antiguos y BD vía    
+  STATICFILES_DIRS = [BASE_DIR, 'static'] y staticfiles/ versionado    
+      • Archivo: librelibrerialocal/settings.py:182-183
+      • Archivo: librerialocal/settings.py:182-183,                    
+      librerialocal/urls.py:42, staticfiles/                           
+[?5W      (staticfiles/librerialocal/settings.py, staticfiles/db.sqlite3,  
+      staticfiles/manage.py, staticfiles/catalogo/*.py).
+      • Motivo: Al incluir BASE_DIR en STATICFILES_DIRS, collectstatic 
+      copió todo el proyecto (incluyendo settings.py con un SECRET_KEY 
+      django-insecure-... hardcoded en la línea 22 de
+      staticfiles/librerialocal/settings.py, código fuente, notas y db.
+      sqlite3) dentro de staticfiles/, y staticfiles/ está rastreado en
+      git (excepto staticfiles/db.sqlite3 que existe en disco). Además,
+      TEMPLATES[0]['DIRS'] también incluye BASE_DIR
+      (librelibrerialocal/settings.py:118alquier servidor que sirva    
+      Slibrelibrerialocal/settings.py:118s de BD.
+      (librerialocal/settings.py:118). Cualquier servidor que sirva    
+[?5W      STATIC_URL expone el código y copias de BD.
+      • Fix propuesto: Cambiar STATICFILES_DIRS = [BASE_DIR / 'static']
+      y TEMPLATES[0]['DIRS'] = [BASE_DIR / 'templates']. Eliminar      
+      staticfiles/ de git, agregarlo a .gitignore, regenerarlo en      
+      despliegue tras limpiar el directorio y rotar cualquier clave que
+      haya estado expuesta.
+  2. Credenciales en texto plano y base de datos SQLite rastreadas en  
+  Git
+  2. Credenciales en texto plano y base de datos SQLite rastreadas en  
+[?5W  Git
+      • Archivo: usuarusuarios.txt:1-21treado en git ls-files), db.    
+      • Archivo: usuarios.txt:1-21 (rastreado en git ls-files), db.    
+[?5W      sqlite3 (rastreado aunque figure en .gitignore).
+      • Motivo: usuarios.txt contiene correos y contraseñas en texto   
+      plano de cuentas de tenants/root (no se reproducen aquí). db.    
+      sqlite3 está en el repositorio desde commits previos pese a estar
+      listado en .gitignore.
+      • Fix propuesto: Rotar inmediatamente esas contraseñas, retirar  
+      usuarios.txt y db.sqlite3 del índice (git rm --cached), añadir   
+      reglas apropiadas a .gitignore y, si el repositorio se compartió,
+      purgarlos del historial con git filter-repo.
+  3. Escalada de privilegios e IDOR en gestión de usuarios (cualquier  
+  usuario puede listar, editar o borrar cualquier cuenta, incluidos    
+  superusuarios)
+      purgarlos del historial con git filter-repo.                     
+[?5W  3. Escalada de privilegios e IDOR en gestión de usuarios (cualquier  
+  usuario puede listar, editar o borrar cualquier cuenta, incluidos    
+  superusuarios)
+      • Archivo: catalogo/views.py:482-514.                            
+[?5W      • Motivo: UsuariosPorGrupoListView, UsuarioUpdateView y          
+      UsuarioDeleteView solo exigen @method_decorator(login_required,  
+      name='dispatch'). No verifican is_staff, permisos de Django ni   
+      relación creador == request.user. Cualquier usuario autenticado  
+      puede navegar a /catalogo/usuario/<pk>/editar/ o
+      /catalogo/usuario/<pk>/eliminar/ y modificar el correo o eliminar
+      cuentas ajenas o privilegiadas del tenant.
+      • Fix propuesto: Usar UserPassesTestMixin /
+      PermissionRequiredMixin (por ejemplo exigir is_staff o permiso   
+      específico, impedir borrar/editar superusuarios si no se es      
+      superusuario, y filtrar get_queryset() según el alcance permitido,
+      p. ej. creador=request.user o grupo autorizado).
+  4. Fuga de archivos multimedia entre tenants en urls.py
+      • Archivo: librerialocal/urls.py:44 vs catalogo/urls.py:64-76.
+      • Motivo:lilibrelibrerialocal/urls.py:44 vs catalogo/urls.py:64-76
+      restringidolibrerialocal/urls.py:44 vs catalogo/urls.py:64-76.schema_n             lilibrelibrerialocal/urls.py:44 vs catalogo/urls.py:64-76BUG:, 6/6 steps · Glibrelibrerialocal/urls.py:44 vs catalogo/urls.py:64-76
+      específico, impedir borrar/editar superusuarios si no se es      
+[?5W      superusuario, y filtrar get_queryset() según el alcance permitido,
+      p. ej. creador=request.user o grupo autorizado).
+  4. Fuga de archivos multimedia entre tenants en urls.py
+      • Archivo: librerialocal/urls.py:44 vs catalogo/urls.py:64-76.   
+      • Motivo: Alibrerialocal/urls.py:44 vs catalogo/urls.py:64-7664-76
+      • Archivo: librerialocal/urls.py:44 vs catalogo/urls.py:64-76.   
+      • Motivo: Aunque catalogo/urls.py define serve_tenant_media      
+[?5W      restringido al request.tenant.schema_name bajo if settings.DEBUG:,
+      el archivo raíz librerialocal/urls.py agrega urlpatterns +=      
+      static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT) sin
+      aislar por tenant. Un usuario en el tenant A puede descargar     
+      archivos del tenant B solicitando
+      /media/<schema_b>/fotos_portada/.... Además, media/yacambu/ está 
+      rastreado en git.
+      • Fix propuesto: Eliminar static(settings.MEDIA_URL, ...) de     
+      librerialocal/urls.py, centralizar el servicio de media por      
+      tenant en desarrollo (verificando schema_name y permisos si son  
+      privados) y configurar en producción Nginx/S3 con aislamiento    
+      estricto por tenant (ej. X-Accel-Redirect o URLs firmadas).      
+      Retirar media/ del repositorio.
+  
+  ──────
+  🟠 A      lto                                                        
+  
+  5. Inconsistencia arquitectónica en SHARED_APPS / TENANT_APPS      para
+  aislamiento de usuarios
+  ──────                                                               
+  🟠 Alto                                                              
+                                                                       
+  5. Inconsistencia arquitectónica en SHARED_APPS / TENANT_APPS para   
+  aislamiento de usuarios                                              
+      • Archivo: librerialocal/settings.py:33-71,                      
+      usuarios/migrations/0001_initial.py:14,                          
+      clientes/urls_public.py:11.                                      
+      • Motivo: usuarios y django.contrib.admin están tanto en         
+      SHARED_APPS como en TENANT_APPS, mientras que django.contrib.auth
+      está comentado en SHARED_APPS. Sin embargo, la migración inicial 
+      de usuarios depende explícitamente de ('auth',                   
+      '0012_alter_user_first_name_max_length'), y admin también        
+      requiere tablas de auth (Group, Permission). Esto rompe          
+      migrate_schemas --shared en una BD nueva y entra en conflicto con
+      la meta de usuarios aislados únicamente por tenant.              
+      • Fix propuesto: Definir claramente la arquitectura:             
+          • Si public debe tener admin de root (para crear             
+          Client/Domain): incluir django.contrib.auth en SHARED_APPS   
+          (además de usuarios y admin), manteniendo esquemas           
+          independientes de tablas de usuarios por esquema (PostgreSQL 
+          aísla igualmente los datos de public vs cada tenant).        
+          • Si public no debe tener tabla de usuarios ni admin: retirar
+          usuarios y django.contrib.admin de SHARED_APPS y quitar      
+          /admin/ de clientes/urls_public.py, gestionando tenants por  
+          comandos de management o un panel dedicado.                  
+                                                                       
+  6. DEBUG = True, ALLOWED_HOSTS inseguro y falta de validación de     
+  SECRET_KEY y cabeceras HTTPS                                         
+      • Archivo: librerialocal/settings.py:25-30,                      
+      librerialocal/settings.py:230-238.                               
+      • Motivo:                                                        
+          • SECRET_KEY = os.environ.get('CLAVE') puede quedar en None  
+          sin fallar explícitamente al arrancar.                       
+          • DEBUG = True está fijo en código (expone trazas, settings y
+          variables en errores).                                       
+          • ALLOWED_HOSTS incluye '0.0.0.0' e IPs LAN hardcodeadas.    
+          • Faltan CSRF_TRUSTED_ORIGINS (para subdominios HTTPS),      
+          SECURE_SSL_REDIRECT, SESSION_COOKIE_SECURE,                  
+          CSRF_COOKIE_SECURE, SECURE_HSTS_SECONDS,                     
+          SECURE_CONTENT_TYPE_NOSNIFF y SECURE_REFERRER_POLICY.        
+          • REST_AUTH define 'JWT_AUTH_HTTPONLY': False y              
+          'JWT_AUTH_SECURE': False (si se reactiva dj-rest-auth, los   
+          JWT quedarían legibles por JS / expuestos a XSS y HTTP en    
+          claro).                                                      
+          • No hay django-cors-headers instalado (seguro mientras la   
+          API sea strictly same-origin; si se consume desde otro origen
+          deberá configurarse con lista blanca explícita).             
+          • Positivo: SESSION_COOKIE_DOMAIN y CSRF_COOKIE_DOMAIN no    
+          están forzados a un dominio padre, por lo que las cookies    
+          quedan aisladas por subdominio (correcto para multi-tenant). 
+      • Fix propuesto: Leer DEBUG, ALLOWED_HOSTS, CSRF_TRUSTED_ORIGINS 
+      y flags de seguridad desde variables de entorno (separar         
+      settings/base.py, dev.py, prod.py), validar SECRET_KEY al inicio 
+      (ImproperlyConfigured si falta), y en producción fijar           
+      JWT_AUTH_HTTPONLY=True y JWT_AUTH_SECURE=True.                   
+  7. Configuración JWT rota y endpoint duplicado que omite             
+  tenant_schema                                                        
+      • Archivo: librerialocal/settings.py:223-228,                    
+      librerialocal/urls.py:31-32, api/urls.py:7-8.                    
+      • Motivo:                                                        
+          • SIMPLE_JWT['TOKEN_OBTAIN_SERIALIZER'] apunta a 'api.       
+          serializers.TenantTokenObtainPairSerializer', pero el archivo
+          real se llama api/serializadores.py → provocará              
+          ModuleNotFoundError al usar la vista estándar de SimpleJWT en
+          /apitoken/token/.                                            
+          • Existen dos pares de rutas con los mismos nombres          
+          (token_obtain_pair y token_refresh) en librerialocal/urls.py 
+          y api/urls.py, generando colisiones en reverse().            
+          • TokenRefreshView no valida que el tenant_schema del refresh
+          token coincida con connection.schema_name antes de emitir un 
+          nuevo access token.                                          
+          • ACCESS_TOKEN_LIFETIME (1 min) y REFRESH_TOKEN_LIFETIME (2  
+          min) son valores de prueba; además rest_framework_simplejwt. 
+          token_blacklist está instalado pero ROTATE_REFRESH_TOKENS y  
+          BLACKLIST_AFTER_ROTATION están en False.                     
+      • Fix propuesto: Corregir la ruta a 'api.serializadores.         
+      TenantTokenObtainPairSerializer' (o renombrar a serializers.py), 
+      eliminar las rutas duplicadas /apitoken/... de                   
+      librerialocal/urls.py, crear un TenantTokenRefreshView/Serializer
+      que valide tenant_schema, y ajustar tiempos/rotación+blacklist   
+      para producción.                                                 
+  8. CRUD de catálogo (HTML y API DRF) accesible a cualquier usuario   
+  autenticado sin control de roles                                     
+      • Archivo: catalogo/views.py:163-216, api/views.py:20-50.        
+      • Motivo:                                                        
+          • Las plantillas                                             
+          (catalogo/templates/catalogo/libro_detail.html:42,           
+          catalogo/templates/catalogo/todosLosLibros.html:13) ocultan  
+          enlaces de editar/borrar/crear si no eres staff o no tienes  
+          puedeMarcarRetornado, pero las vistas (CrearAutor,           
+          ActualizarAutor, BorrarAutor, CrearLibro, ActualizarLibro,   
+          BorrarLibro, CrearLibroInstancia, ActualizarLibroInstancia,  
+          BorrarLibroInstancia) solo exigen login_required.            
+          • En la API DRF, Libros, LibroDetalle, Autores y AutorDetalle
+          usan permission_classes = [IsAuthenticated], permitiendo a   
+          cualquier usuario crear, modificar o eliminar autores y      
+          libros vía REST.                                             
+      • Fix propuesto: Aplicar PermissionRequiredMixin /               
+      UserPassesTestMixin en las vistas HTML CRUD, y                   
+      DjangoModelPermissions (o clase de permiso propia basada en      
+      roles/grupos) en los endpoints DRF.                              
+  9. Registro de CustomUser en Django Admin con ModelAdmin por defecto 
+  (riesgo de contraseñas sin hash)                                     
+      • Archivo: usuarios/admin.py:9.                                  
+      • Motivo: admin.site.register(CustomUser) no usa una subclase de 
+      UserAdmin. Al crear o editar contraseñas desde el admin, se      
+      guardarán en texto plano en la BD y romperán el login; además    
+      falta list_display, search_fields y fieldsets adaptados a email  
+      (sin username).                                                  
+      • Fix propuesto: Registrar CustomUser heredando de UserAdmin,    
+      configurando ordering = ('email',), list_display, fieldsets y    
+      add_fieldsets sin username, e integrando                         
+      prefetch_related('groups').                                      
+  10. Fuga de datos personales (PII) en vista pública de detalle de    
+  libro y listado público de tenants                                   
+      • Archivo: catalogo/templates/catalogo/libro_detail.html:21,     
+      clientes/views.py:22-46.                                         
+      • Motivo: VistaDetalleLibro es pública (sin login) y cuando un   
+      ejemplar está vencido muestra {{ libroinstancia.prestatario }}   
+      (el correo electrónico del usuario) y su id interno a cualquier  
+      visitante. Por otro lado, landing_page expone schema_name en el  
+      contexto y lista abiertamente todos los tenants (la propia       
+      plantilla reconoce que conviene reemplazarlo en producción).     
+      • Fix propuesto: Mostrar el prestatario y su id únicamente si    
+      perms.catalogo.puedeMarcarRetornado o user.is_staff. En          
+      landing_page, omitir schema_name del contexto si no se usa y     
+      reemplazar la lista pública por ingreso de subdominio/correo en  
+      producción.                                                      
+  11. Dependencia desactualizada WeasyPrint==52.5 y endpoint PDF       
+  público                                                              
+      • Archivo: requirements.txt:60, catalogo/views.py:422-435.       
+      • Motivo: WeasyPrint==52.5 es una versión muy antigua (2021) con 
+      incompatibilidades frente a librerías recientes del mismo        
+      requirements.txt (pydyf==0.12.1, tinycss2==1.5.1) y fallos       
+      conocidos de seguridad/renderizado. Además descargar_pdf no      
+      requiere autenticación ni limita tamaño de resultados (riesgo de 
+      DoS por consumo de CPU/RAM).                                     
+      • Fix propuesto: Actualizar WeasyPrint a una rama soportada,     
+      exigir autenticación o caché/límite de paginación en             
+      descargar_pdf, y validar que no se carguen URLs externas si el   
+      HTML llegara a incluir contenido de usuario.                     
+                                                                       
+  ──────                                                               
+  🟡 Medio                                                             
+                                                                       
+  12. Consultas N+1 en API DRF, vistas HTML y Django Admin             
+      • Archivos:                                                      
+          • api/views.py:27-71: Libro.objects.all() sin                
+          select_related('autor', 'lenguaje').                         
+          prefetch_related('genero'); Autor, Genero y Lenguaje sin     
+          prefetch_related para sus HyperlinkedRelatedField (librosx,  
+          titulo).                                                     
+          • catalogo/views.py:38-41: LibroVistaLista sin               
+          select_related('autor') (la plantilla accede a               
+          objetoNomArbitr.autor en cada fila).                         
+          • catalogo/views.py:109-110:                                 
+          ListaDeLibrosPrestadosActualmente sin select_related('libro',
+          'prestatario').                                              
+          • catalogo/views.py:485-497: UsuariosPorGrupoListView sin .  
+          select_related('creador') (la plantilla accede a usuario.    
+          creador).                                                    
+          • catalogo/admin.py:20-22: LibroAdministrador usa            
+          mostrar_genero (self.genero.all()[:3]) sin                   
+          prefetch_related('genero') ni select_related('autor').       
+          • catalogo/views.py:16-33: inicio ejecuta 5 COUNT(*)         
+          separados (aceptable en catálogos pequeños, optimizable si   
+          crece).                                                      
+      • Fix propuesto: Añadir select_related/prefetch_related en todos 
+      los querysets listados.                                          
+  13. Bugs en LibroInstancia.save() y LibroInstancia.__str__()         
+  (path/nombre de QR, regeneración innecesaria y AttributeError)       
+      • Archivo: catalogo/models.py:104-148.                           
+      • Motivo:                                                        
+          • file_name_qr = f"qr_{self.libro}.png" usa el título del    
+          libro sin sanitizar (puede contener /, .., acentos o espacios;
+          en media/yacambu/fotos_qr/ ya existen archivos duplicados    
+          qr_Doña_Barbara.png y qr_Doña_Barbara_VvOXEay.png).          
+          • Regenera el QR y ejecuta una consulta extra LibroInstancia.
+          objects.get(pk=self.pk) en cada .save() (incluso al renovar  
+          solo debidoderegresar o cambiar estatus).                    
+          • No borra el archivo QR si se cambia el campo antes de      
+          guardar con update_fields, ni usa transaction.on_commit para 
+          borrar el archivo viejo (si super().save() falla, se pierde  
+          la imagen anterior).                                         
+          • self.libro.titulo en __str__ lanza AttributeError si libro 
+          es None (el campo admite null=True, on_delete=SET_NULL).     
+      • Fix propuesto: Usar slugify o f"qr_{self.id}.png", regenerar el
+      QR únicamente cuando sea creación o cambien libro/imprenta,      
+      manejar self.libro is None en __str__ y save(), y diferir el     
+      borrado del archivo viejo con transaction.on_commit().           
+  14. Errores de lógica y excepciones 500 en vistas y formularios de   
+  catalogo                                                             
+      • Archivos y líneas:                                             
+          • catalogo/urls.py:54 y catalogo/views.py:489: la URL captura
+          <str:miembros_de_la_libreria>, pero la vista lee self.kwargs.
+          get('grupo_nombre', 'miembros de la libreria') → el parámetro
+          URL siempre se ignora.                                       
+          • catalogo/templates/confirmarBorrarUsuario.html:7: imprime  
+          {{ user }} (el usuario autenticado) en lugar de {{ object }} 
+          (el usuario que se va a eliminar).                           
+          • catalogo/views.py:462-470: crear_usuario_inferior no       
+          envuelve save() + groups.add() en transaction.atomic() y     
+          falla con 500 (Group.DoesNotExist) si el grupo 'miembros de  
+          la libreria' no existe en el tenant (en usuarios.txt:21      
+          figura otro nombre: Miembro Libreria).                       
+          • catalogo/views.py:287-315 y 395: int(GET.get(..., 'Not     
+          provided')), lista_ids[posicionRecibida] y Autor.objects.    
+          get(id=idRecibido) provocan ValueError, IndexError o         
+          DoesNotExist (HTTP 500) ante entradas inválidas o faltantes. 
+          • catalogo/views.py:401: redirect('author_detail',           
+          autorRecibido=autor.id) apunta a un nombre de URL inexistente
+          (el correcto es 'autorDetalles' con pk=autor.id).            
+          • catalogo/views.py:268: self.                               
+          get_cleaned_data_for_step("0")['identif_autor'] puede lanzar 
+          TypeError si se accede al paso 1 sin datos del paso 0; además
+          FormularioLibros en catalogo/forms.py:84 ignora choice y     
+          carga Libro.objects.all().                                   
+          • catalogo/views.py:337-339: navAutorModelFormsetJS ejecuta  
+          pass tras formset.is_valid() (no guarda ni informa).         
+          • catalogo/views.py:130-140: renovacionLibroPorLibrero       
+          instancia ModeloFormRenovDeLibros(solicitud.POST) sin        
+          instance=libroInstancia y no usa atomic().                   
+          • catalogo/urls.py:13: LibrosEnManosDelUsuario/<str:username>
+          ignora el parámetro username (además CustomUser.username es  
+          None).                                                       
+      • Fix propuesto: Alinear nombres de kwargs/URLs, corregir {{     
+      object }}, usar transaction.atomic() y get_object_or_404 /       
+      validación de parámetros GET, y completar o retirar las vistas   
+      experimentales incompletas.                                      
+  15. Métodos HTTP excesivos en api_root y format_suffix_patterns sobre
+  vistas HTML                                                          
+      • Archivo: api/views.py:79, catalogo/urls.py:60.                 
+      • Motivo: @api_view(["GET", "POST", "PATCH", "DELETE"]) en       
+      api_root acepta métodos mutantes sin sentido.                    
+      format_suffix_patterns(urlpatterns) en catalogo/urls.py se aplica
+      a todas las vistas HTML de Django (solo tiene sentido en         
+      endpoints DRF).                                                  
+      • Fix propuesto: Restringir api_root a ["GET"] y quitar          
+      format_suffix_patterns de catalogo/urls.py.                      
+  16. Cobertura de pruebas nula (0%)                                   
+      • Archivos: catalogo/tests.py, api/tests.py, clientes/tests.py,  
+      usuarios/tests.py, ninjaApi/tests.py.                            
+      • Motivo: No existe ninguna prueba unitaria ni de integración,   
+      particularmente crítico en un proyecto multi-tenant donde un     
+      error de aislamiento o permisos filtra datos entre clientes.     
+      • Fix propuesto: Incorporar pruebas basadas en django_tenants.   
+      test.cases.TenantTestCase / TenantClient cubriendo: aislamiento  
+      de usuarios/datos/media entre 2 tenants,                         
+      emisión/validación/refresh de JWT por esquema, permisos de CRUD  
+      (HTML y API) y flujos de renovación/creación de usuario.         
+  17. requirements.txt ignorado en .gitignore y espacio extra en clave 
+  de .env                                                              
+      • Archivo: .gitignore:2, .env (clave CORREO_PASSWORD  con espacio
+      final antes de =).                                               
+      • Motivo: Ignorar requirements.txt impide despliegues            
+      reproducibles. Aunque python-dotenv suele recortar espacios en   
+      nombres de clave, conviene sanearlo en .env y crear un .env.     
+      example documentado sin valores reales.                          
+      • Fix propuesto: Quitar requirements.txt de .gitignore y         
+      commitearlo; sanear .env y añadir .env.example.                  
+  18. Restricciones de unicidad e índices de dominio faltantes en      
+  modelos de catalogo                                                  
+      • Archivo: catalogo/models.py:13-185.                            
+      • Motivo: Genero.nombre, Lenguaje.nombre y Libro.isbn no tienen  
+      unique=True (ni validación de formato ISBN-10/13). LibroInstancia
+      carece de índice compuesto (estatus, debidoderegresar) y         
+      (prestatario, estatus) usados con frecuencia en                  
+      ListaDeLibrosPrestadosActualmente, ListaLibrosPrestadosAlUsuario 
+      e inicio.                                                        
+      • Fix propuesto: Añadir unique=True (tras limpiar duplicados     
+      existentes), validador de ISBN, y Meta.indexes para (estatus,    
+      debidoderegresar) y (prestatario, estatus).                      
+                                                                       
+  ──────                                                               
+  🟢 Bajo                                                              
+                                                                       
+  19. Scripts CDN sin Subresource Integrity (SRI) y errores menores de 
+  HTML/plantillas                                                      
+      • Archivos:                                                      
+          • catalogo/templates/base1.html:10-13: w3.css, w3.js y htmx. 
+          min.js cargados desde CDN sin integrity/crossorigin.         
+          • catalogo/templates/base1.html:60-65: <li> fuera de         
+          <ul>/<ol>.                                                   
+          • catalogo/templates/base1.html:86-87: enlaces de            
+          superusuario con href="".                                    
+          • catalogo/templates/base1.html:90: ?next = {{ request.path  
+          }} tiene espacios alrededor de = (rompe el redirect post-    
+          login).                                                      
+          • catalogo/templates/crear_usuario.html:5-24: anida          
+          <html><head><body> dentro de {% block content %}.            
+          • clientes/templates/landing.html:22: enlaza                 
+          http://localhost:8000/admin/login/?next=/admin/ en lugar de  
+          {% url 'admin:login' %}?next={% url 'admin:index' %}.        
+          • catalogo/templates/catalogo/baseAutorYsusLibros.html:4 y   
+          L11: etiquetas <strong> sin cerrar y </p> mal emparejada.    
+          • catalogo/templates/catalogo/todosLosLibros.html:20-21:     
+          imprime {{ mi_listaDeLibros }} (objeto QuerySet crudo) y     
+          tiene un </ul> duplicado.                                    
+          • catalogo/templates/navPorAutorYsusLibJS.html:25 y          
+          catalogo/templates/navPorAutorYsusLibW3JS.html:28: .         
+          replace('1', nuevaPosicion) es frágil si la URL contiene un 1;
+          mejor usar URLSearchParams.                                  
+      • Fix propuesto: Corregir el marcado, añadir atributos SRI o     
+      auto-alojar assets y reemplazar .replace() por URLSearchParams.  
+  20. Código muerto, imports sin usar y artefactos de aprendizaje      
+  mezclados con el código                                              
+      • Archivos:                                                      
+          • ninjaApi/ completa (sin uso ni registrada en               
+          INSTALLED_APPS) y librerialocal/apiNinja.py (rutas comentadas
+          en urls.py).                                                 
+          • catalogo/static/images/ej.py y constExt.py importados por  
+          LibroVistaListaConBarbara.                                   
+          • api/views.py:1-15: imports sin usar (render, Group,        
+          permissions, viewsets, AllowAny, status, transaction) y      
+          wildcard from .serializadores import *.                      
+          • api/serializadores.py:1: imports sin usar (Group, User).   
+          • usuarios/admin.py:3-4: imports sin usar (UserAdmin, User). 
+          • catalogo/urls.py:3: importación de admin                   
+          innecesaria/sospechosa (el comentario indica LookupError,    
+          probable síntoma del problema de SHARED_APPS).               
+          • catalogo/views.py:238-242 (irListaDeAutoresDesdeEstaVista) 
+          y navDetailAutorYSusLibHTMX (docstring "Esto no funcionó."). 
+          • Apps instaladas no usadas actualmente en TENANT_APPS:      
+          dj_rest_auth, dj_rest_auth.registration, rest_framework.     
+          authtoken, django_redis / redis en requirements.txt sin      
+          CACHES configurado.                                          
+          • Múltiples archivos .txt de apuntes personales en la raíz   
+          (manualDjango.txt, sql_instrucc.txt, issues&theory.txt, etc.)
+          y duplicación de LOGIN_REDIRECT_URL = "/" en                 
+          librerialocal/settings.py:189 y L241.                        
+          • Pequeños typos de dominio/UI: 'Mantenimieno' en            
+          PRESTAMO_STATUS, toditicosLosAutores, nombres inconsistentes 
+          entre español/inglés (serializadores.py vs serializers).     
+      • Fix propuesto: Mover apuntes a /docs (o fuera del repo),       
+      eliminar código muerto/imports sin usar, decidir si conservar dj-
+      rest-auth y django-ninja, y pasar ruff / flake8 en CI.           
+  21. Ausencia de XSS e inyección SQL directa (verificación positiva)  
+      • El escaneo estático sobre catalogo/, api/, clientes/, usuarios/,
+      librerialocal/ y plantillas no encontró usos de |safe, mark_safe,
+      {% autoescape off %}, innerHTML, outerHTML, document.write,      
+      eval(), .raw(), .extra() ni cursor.execute(). Todas las consultas
+      pasan por el ORM de Django y el auto-escapado de plantillas      
+      permanece activo.                                                
+                                                                       
+  ──────                                                               
+  Plan de remediación por fases (no aplicado)                          
+                                                                       
+  Fase 1 — Contención inmediata de seguridad (Prioridad P0)            
+                                                                       
+  1. Rotar contraseñas expuestas en usuarios.txt y cualquier secreto   
+  previo de staticfiles/librerialocal/settings.py (y validar CLAVE,    
+  DB_PASS, CORREO_PASSWORD en .env).                                   
+  2. Corregir STATICFILES_DIRS = [BASE_DIR / 'static'] y               
+  TEMPLATES[0]['DIRS'] = [BASE_DIR / 'templates'].                     
+  3. Retirar de git staticfiles/, db.sqlite3, media/ y usuarios.txt    
+  (git rm --cached), actualizar .gitignore y sacar requirements.txt de 
+  .gitignore. Evaluar limpieza de historial con git filter-repo si el  
+  repo fue compartido.                                                 
+  4. Eliminar static(settings.MEDIA_URL, ...) de librerialocal/urls.py 
+  para cerrar la fuga cross-tenant de media.                           
+  5. Proteger UsuariosPorGrupoListView, UsuarioUpdateView y            
+  UsuarioDeleteView con validación real de permisos/alcance (is_staff /
+  creador / permisos Django) y restringir los CRUD HTML y DRF de Autor,
+  Libro y LibroInstancia.                                              
+                                                                       
+  Fase 2 — Coherencia multi-tenant, autenticación y hardening          
+  (Prioridad P1)                                                       
+                                                                       
+  1. Decidir y corregir SHARED_APPS vs TENANT_APPS (django.contrib.auth,
+  usuarios, django.contrib.admin) y validar migraciones en limpio sobre
+  PostgreSQL (migrate_schemas --shared y --tenant).                    
+  2. Registrar CustomUser en usuarios/admin.py con una subclase        
+  adecuada de UserAdmin.                                               
+  3. Corregir SIMPLE_JWT['TOKEN_OBTAIN_SERIALIZER'] (api.              
+  serializadores.TenantTokenObtainPairSerializer), eliminar los        
+  endpoints JWT duplicados en librerialocal/urls.py y añadir validación
+  de tenant_schema en refresh token. Ajustar lifetimes, rotación y     
+  blacklist de JWT.                                                    
+  4. Separar settings en base.py / dev.py / prod.py, mover DEBUG,      
+  ALLOWED_HOSTS, CSRF_TRUSTED_ORIGINS y flags de cookies/HSTS/SSL a    
+  variables de entorno, y exigir SECRET_KEY al arrancar.               
+  5. Ocultar PII (prestatario e id) en libro_detail.html para usuarios 
+  no autorizados y ajustar landing_page para no exponer schema_name (y 
+  preparar el reemplazo del listado abierto en producción).            
+  6. Actualizar WeasyPrint (o reemplazarlo) y exigir                   
+  autenticación/límites en descargar_pdf.                              
+                                                                       
+  Fase 3 — Corrección funcional y rendimiento (Prioridad P2)           
+                                                                       
+  1. Arreglar los bugs funcionales de catalogo: kwarg grupo_nombre vs  
+  miembros_de_la_libreria, {{ object }} en confirmarBorrarUsuario.html,
+  transaction.atomic() y manejo de Group.DoesNotExist en               
+  crear_usuario_inferior, validación de parámetros GET en vistas de    
+  navegación, redirección 'autorDetalles', instance=libroInstancia en  
+  renovacionLibroPorLibrero, y FormularioLibros/SessionWizardView.     
+  2. Refactorizar LibroInstancia.save() y __str__() (nombre de QR      
+  sanitizado por id/slug, regeneración condicional, transaction.       
+  on_commit() para borrar QR previo, resguardo ante self.libro is None).
+  3. Eliminar N+1 con select_related/prefetch_related en api/views.py, 
+  catalogo/views.py y catalogo/admin.py.                               
+  4. Añadir unique=True, validador ISBN e índices compuestos en        
+[?5W  catalogo/models.py (con su migración).
+  5. Restringir api_root a GET y quitar format_suffix_patterns de      
+  catalogo/urls.py.
+  
+  Fase 4 — Pruebas, limpieza y mantenibilidad (Prioridad P3)           
+  
+  1. Implementar suite de pruebas con TenantTestCase / TenantClient en 
+  clientes, usuarios, catalogo y api cubriendo aislamiento cross-tenant
+  (BD, usuarios, media y JWT), permisos y flujos críticos.
+  2. Corregir los detalles de HTML/plantillas (base1.html,
+  crear_usuario.html, landing.html, todosLosLibros.html,
+  baseAutorYsusLibros.html, URLSearchParams) y añadir SRI o servir     
+  assets estáticos localmente.
+  3. Retirar apps/dependencias no usadas (ninjaApi, apiNinja.py,       
+  dj_rest_auth si no se usará, authtoken, ej.py, constExt.py, vistas   
+  experimentales rotas), limpiar imports, añadir .env.example y        
+  configurar ruff/pytest/django-check en CI.

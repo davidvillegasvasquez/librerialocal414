@@ -6,8 +6,8 @@ from . import views
 urlpatterns = [
     path('token/', TenantTokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
-    path('apiauth/auth/', include('dj_rest_auth.urls')),
-    path('apiauth/auth/registration/', include('dj_rest_auth.registration.urls')),
+    #path('apiauth/auth/', include('dj_rest_auth.urls')),
+    #path('apiauth/auth/registration/', include('dj_rest_auth.registration.urls')),
     path("", views.api_root),
     path('autores/', views.Autores.as_view(), name="autor-list"),
     path("autores/<int:pk>/", views.AutorDetalle.as_view(), name="autor-detail"),

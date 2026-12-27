@@ -1,0 +1,83 @@
+Consejos si tienes el disco muy justo
+
+• Cuidado con los logs de tareas largas. Si ejecutas servidores de desarrollo o pruebas continuas en segundo plano mediante el agente, los archivos de registro en ~/.gemini/antigravity-cli/brain/ pueden crecer decenas o cientos de megabytes. Asegúrate de tener la versión 1.5.31 o superior (agy update), que corrige un problema de escrituras excesivas en disco.
+• Limpieza periódica. Puedes liberar espacio borrando sesiones antiguas desde la misma herramienta o compactando las conversaciones guardadas según la documentación oficial de Antigravity CLI.
+• Alternativa sin instalación. Si tu disco está al límite, también puedes usar los agentes remotos en la nube directamente desde el navegador en antigravity.google.com sin ocupar espacio local
+
+Puedo usar antigravity cli para depurar mi proyecto django en mi pc ubuntu, si sólo uso el editor de texto mousepad para hacer mi código ?
+
+Sí, puedes usarlo sin ningún problema. Google Antigravity CLI funciona directamente en la terminal de Ubuntu y es completamente independiente del editor de texto que utilices.
+De hecho, si trabajas con un editor ligero como Mousepad (que no incluye depurador visual ni terminal integrada), la CLI te dará las capacidades de un entorno avanzado sin obligarte a cambiar de editor:
+
+¿Cómo te ayuda en este escenario?
+
+• Acceso directo a tus archivos. Al ejecutar el comando agy dentro de la carpeta de tu proyecto Django, el agente lee tu código, entiende la estructura de carpetas y aplica ediciones directamente sobre los archivos en disco (con tu permiso).
+• Ejecución de comandos y pruebas. Puede correr comandos de Django por ti (como python manage.py runserver, makemigrations o test), leer los tracebacks de error en la terminal y proponer o aplicar la solución al instante.
+• Cero dependencias de IDE. Mientras tú mantienes abierto Mousepad para revisar o escribir código manualmente, la terminal con Antigravity actúa como tu asistente de depuración en paralelo.
+
+Flujo recomendado para empezar en Ubuntu
+
+1. Instala la CLI siguiendo la guía de Primeros pasos de Google Antigravity Docs:
+bash
+curl -fsSL https://antigravity.google/cli/install.sh | bash
+
+2. Activa tu entorno virtual de Python en la terminal (source venv/bin/activate) y entra a la raíz de tu proyecto Django.
+
+3. Inicia el agente ejecutando agy. Acepta confiar en la carpeta del proyecto y pídele directamente que analice un error, revise una vista (views.py) o ejecute las pruebas para depurar fallos.
+Nota práctica: Cuando el agente modifique un archivo que tengas abierto en Mousepad, recuerda recargar el archivo en el editor (o cerrarlo y volverlo a abrir) para ver los cambios actualizados y evitar sobrescribirlos por accidente si guardas desde Mousepad.
+
+Cómo pedir que google antigravity cli revise una vista de un archivo views.py de un proyecto django ?
+
+
+1. Abre el proyecto en la terminal
+
+Navega hasta la carpeta raíz de tu proyecto Django e inicia la sesión interactiva de Antigravity CLI:
+bash
+cd ruta/a/tu-proyecto-django
+agy
+
+2. Menciona el archivo con @ y especifica la vista
+
+Dentro del cuadro de instrucciones de la terminal, escribe @ seguido de la ruta de tu archivo views.py. El autocompletado te ayudará a seleccionarlo para que el agente cargue exactamente ese contexto sin gastar tokens explorando todo el repositorio.
+Ejemplos de prompts efectivos:
+• Revisión general de bugs, rendimiento y seguridad:Revisa la vista mi_vista en @mi_app/views.py. Busca posibles problemas de seguridad, consultas N+1 al ORM de Django, manejo de errores y sugiere mejoras siguiendo las buenas prácticas de Django.
+• Solo análisis (sin modificar archivos aún):
+Si quieres que únicamente evalúe el código antes de tocar nada, cambia al modo Plan presionando Shift + Tab hasta ver plan (o usa el comando /plan):/plan Analiza la vista VistaDetalleProducto en @tienda/views.py y dime qué validaciones le faltan.
+• Ejecución directa en un solo comando (modo headless):
+Si prefieres no abrir la interfaz interactiva y lanzar la consulta directo desde tu shell usando la bandera -p:bash
+agy -p "Revisa la función procesar_pago en @pagos/views.py enfocándote en seguridad y manejo de excepciones"
+
+Consejos útiles para el flujo en Django
+
+• Incluye contexto relacionado con @. Si la vista depende de un modelo o serializador específico, menciónalos juntos para una revisión más precisa:Revisa la vista crear_orden en @ventas/views.py teniendo en cuenta los modelos en @ventas/models.py y el formulario en @ventas/forms.py.
+• Controla los cambios. Si el agente propone editar views.py, te pedirá confirmación en la terminal antes de aplicar el cambio (presiona Y para aprobar o N para rechazar), o puedes ejecutar /diff para inspeccionar las modificaciones exactas.
+
+Y el proyecto completo ?
+
+Abre tu terminal en la raíz del proyecto, inicia Google Antigravity CLI con agy (en modo de revisión o lectura si quieres evitar escrituras accidentales) y pídele una auditoría de solo lectura indicando el alcance, los criterios y el formato del reporte.
+
+Paso 1: Preparar la sesión
+
+1. Haz commit o respaldo en Git antes de cualquier sesión agéntica.
+2. Entra a la carpeta raíz de tu proyecto Django y ejecuta agy.
+3. Usa un modo conservador (request-review o default) si buscas inspección sin cambios directos en disco.
+
+Paso 2: Prompt base para revisión completa
+
+text
+Audita este proyecto completo de Django en modo de solo lectura (no edites archivos ni ejecutes comandos destructivos).
+Mapea primero la estructura del repositorio (apps, urls, settings, migraciones, tests y dependencias).
+Evalúa:
+1. Seguridad: SECRET_KEY, DEBUG, ALLOWED_HOSTS, CSRF/CORS, autenticación, permisos, exposición de secretos y SQLi/XSS.
+2. Arquitectura y datos: modelos, relaciones, índices, migraciones pendientes o conflictivas, N+1 queries y transacciones.
+3. Vistas/APIs y formularios: validaciones, manejo de errores, serialización y acoplamiento.
+4. Pruebas y mantenibilidad: cobertura, pruebas frágiles, código muerto y deuda técnica.
+
+Devuelve un informe ordenado por severidad (Crítico, Alto, Medio, Bajo) con ruta de archivo, línea aproximada, motivo y fix propuesto. Al final, propón un plan de remediación por fases sin aplicarlo todavía.
+
+Paso 3: Si el repo es grande, divídelo
+
+• Por capas o subagentes: pide primero un inventario del árbol y luego delega auditorías paralelas (seguridad, ORM/rendimiento, tests) usando /agents si tu flujo lo soporta.
+• Con reglas del repo: deja criterios fijos (versión de Django, DRF/Celery, convenciones) en tus reglas o instrucciones del proyecto para no repetir contexto.
+• Cierre con trazabilidad: pídele un resumen de hallazgos y qué archivos revisar primero antes de aprobar cualquier diff.
+Si quieres profundizar en el flujo en terminal, revisa la guía de Antigravity CLI de Real Python o la documentación de modos de ejecución de Google Antigravity.
