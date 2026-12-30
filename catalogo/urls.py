@@ -1,7 +1,7 @@
 from django.urls import path, re_path
 from . import views
 from django.contrib import admin #Aunque no se vé el uso del admin aquí, si no lo importo se presenta la excepción "LookupError: No installed app with label 'admin'".
-from rest_framework.urlpatterns import format_suffix_patterns
+#from rest_framework.urlpatterns import format_suffix_patterns
 
 urlpatterns = [
     path('', views.inicio, name='vistaHome'), 
@@ -52,7 +52,7 @@ urlpatterns += [
     path('todos-losTitulos-pdf/', views.descargar_pdf, name='descargar_pdf'),
 ]
 
-urlpatterns = format_suffix_patterns(urlpatterns)
+#urlpatterns = format_suffix_patterns(urlpatterns)
 
 #Recuerda que en producción, esto no lo debe manejar Django; debes configurar Nginx o Apache para que sirva la carpeta /media/
 from django.conf import settings

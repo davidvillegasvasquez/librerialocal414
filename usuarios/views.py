@@ -1,5 +1,4 @@
 from django.shortcuts import render
-#Vistas para operaciones crud en usuarios desde el navegador (conexión con estado):
 from django.contrib.auth.decorators import user_passes_test, permission_required, login_required
 from django.contrib.auth.models import Group
 from .forms import CustomUserCreationForm, CustomUserChangeForm

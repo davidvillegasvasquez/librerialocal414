@@ -18,24 +18,11 @@ from django.urls import path, include
 from django.views.generic import RedirectView
 from django.conf import settings
 from django.conf.urls.static import static
-#from .apiNinja import apiXXX
-
-#Urls para los JWT:
-from rest_framework_simplejwt.views import (
-    TokenObtainPairView,
-    TokenRefreshView,
-)
 
 urlpatterns = [path('admin/', admin.site.urls),
     path('catalogo/', include('catalogo.urls')),
     path('', RedirectView.as_view(url='/catalogo/', permanent=True)),
-    #path('accounts/', include('django.contrib.auth.urls')),
     path('accounts/', include('allauth.urls')), 
-    path('apitoken/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
-    path('apitoken/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
-    #path('apiauth/auth/', include('dj_rest_auth.urls')),
-    #path('apiauth/auth/registration/', include('dj_rest_auth.registration.urls')),
-    #path('api-ninja/', apiXXX.urls), #api implementada a nivel de proyecto
     path('api/', include('api.urls')),
     path('', include('usuarios.urls')), 
 ]

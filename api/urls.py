@@ -2,6 +2,7 @@ from django.urls import path, include
 from rest_framework_simplejwt.views import TokenRefreshView
 from usuarios.views import TenantTokenObtainPairView
 from . import views
+from rest_framework.urlpatterns import format_suffix_patterns
 
 urlpatterns = [
     path('token/', TenantTokenObtainPairView.as_view(), name='token_obtain_pair'),
@@ -18,3 +19,5 @@ urlpatterns = [
     path('lenguajes/', views.Lenguajes.as_view(), name="lenguaje-list"),
     path('lenguajes/<int:pk>/', views.LenguajeDetalle.as_view(), name="lenguaje-detail"),
 ]
+
+urlpatterns = format_suffix_patterns(urlpatterns)
