@@ -8,6 +8,11 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from django.views import generic
 from django.urls import reverse_lazy
+from rest_framework_simplejwt.views import TokenObtainPairView
+from .serializadores import TenantTokenObtainPairSerializer
+
+class TenantTokenObtainPairView(TokenObtainPairView):
+    serializer_class = TenantTokenObtainPairSerializer
 
 # Función para verificar si el usuario es superior (ej. is_staff o miembro de un grupo)
 def es_usuario_superior(usuario):

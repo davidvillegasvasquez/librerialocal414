@@ -207,7 +207,7 @@ REST_FRAMEWORK = {
     # Use Django's standard `django.contrib.auth` permissions,
     # or allow read-only access for unauthenticated users.   
     "DEFAULT_AUTHENTICATION_CLASSES": (
-    "api.authentication.TenantJWTAuthentication",
+    "usuarios.autenticacion.TenantJWTAuthentication",
     #"rest_framework_simplejwt.authentication.JWTStatelessUserAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": [
@@ -240,7 +240,6 @@ REST_AUTH = {
 }
 
 # Allauth configuration
-LOGIN_REDIRECT_URL = "/"
 ACCOUNT_LOGOUT_REDIRECT_URL = "/"
 ACCOUNT_LOGIN_METHODS = {'email'}
 ACCOUNT_SIGNUP_FIELDS = ['email*', 'password1*', 'password2*']

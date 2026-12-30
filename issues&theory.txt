@@ -1326,3 +1326,47 @@ Para que el aislamiento de usuarios funcione sin chocar con el orden de migracio
 • SHARED_APPS: Debe contener únicamente django_tenants, la app donde vive tu modelo de Tenant y Domain, y utilidades que no dependan de usuarios (ej. contenttypes). No incluyas django.contrib.auth ni django.contrib.admin aquí.
 • TENANT_APPS: Debe contener django.contrib.auth, django.contrib.contenttypes, django.contrib.sessions, django.contrib.admin y tu app personalizada de users (junto con el resto de tus apps de negocio).
 • Foreign Keys prohibidas: Ningún modelo en SHARED_APPS puede tener una ForeignKey apuntando a settings.AUTH_USER_MODEL (ni a ningún modelo de TENANT_APPS), ya que en el Paso 1 la tabla de usuarios aún no existe en el esquema public.
+
+    ***
+
+En un proyecto django-tenants, tengo una aplicación para la api django rest framework llamada api, y otra que hice para usuarios personalizados llamada usuarios. Para el blindaje de JWT contra saltos de Tenant, implemente un serializador class TenantTokenObtainPairSerializer(TokenObtainPairSerializer) y un backend de autenticación class TenantJWTAuthentication(JWTAuthentication) en un modulo que nombre autenticacion.py que puse en la carpeta de la aplicacion api. Tanto el serializador como el backend de autenticación en el modulo autenticacion.py deberian ir en la carpeta de la aplicacion usuarios ?
+
+Sí, deberías mover ese archivo autenticacion.py a la carpeta de la aplicación usuarios, ya que la lógica pertenece directamente al dominio de identidad y seguridad de los usuarios.
+Aunque técnicamente funcione en cualquiera de los dos lugares (siempre que lo importes bien en tu settings.py), ubicarlo en usuarios sigue las mejores prácticas de arquitectura en Django por estas razones:
+
+1. Cohesión y responsabilidad única
+
+• La app usuarios es la dueña del modelo de usuario (User), sus permisos, perfiles y cómo se autentican. El blindaje del JWT contra saltos de tenant valida que el usuario pertenezca al esquema actual (connection.schema_name), lo cual es una regla de negocio de identidad, no de transporte.
+• La app api debe funcionar idealmente como una capa de exposición y enrutamiento (viewsets, routers, configuración general de DRF o versionado), sin absorber la lógica interna de cada dominio.
+
+2. Reutilización y desacoplamiento
+
+• Si en el futuro creas una segunda versión de tu API (por ejemplo, api_v2) o una app interna diferente que también consuma autenticación por JWT, tener TenantJWTAuthentication dentro de usuarios evita que api_v2 tenga que importar cosas desde api.
+• Además, reduces el riesgo de importaciones circulares: como api normalmente importa modelos y serializadores desde usuarios, mantener la autenticación en usuarios mantiene el flujo de dependencias en una sola dirección (api → usuarios).
+
+3. ¿Cómo debería quedar tu estructura?
+
+proyecto/
+   usuarios/
+      models.py
+      serializer.py
+      autenticacion.py (TenantTokenObtainPair y TenantJWTAuthentication van aquí)
+      ...
+   api/
+      urls.py (Aquí expones la vista del token importando desde usuarios)
+      views.py
+      ...
+
+Pasos al moverlo:
+
+1. Actualiza settings.py: Cambia la ruta en REST_FRAMEWORK:
+python
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "usuarios.autenticacion.TenantJWTAuthentication",
+    ),
+}
+
+2. Actualiza tus URLs/Vistas: Donde configures tu vista de login (TokenObtainPairView), asegúrate de importar TenantTokenObtainPairSerializer desde usuarios.autenticacion.
+
+3. Un detalle extra en django-tenants: Asegúrate de que la app usuarios esté correctamente clasificada en SHARED_APPS o TENANT_APPS en tu settings.py según tu modelo de datos (si los usuarios son globales con una relación a los tenants, o si cada tenant tiene su propia tabla de usuarios aislada).

@@ -1,21 +1,14 @@
 from django.shortcuts import render
-
 # Create your views here.
 
 #Vistas de django rest framework a base de serializadores:
-
 from django.contrib.auth.models import Group #, User
-from rest_framework import permissions, viewsets
 from .serializadores import *
 from rest_framework import generics
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework import status
 from django.db import transaction
-from rest_framework_simplejwt.views import TokenObtainPairView
-
-class TenantTokenObtainPairView(TokenObtainPairView):
-    serializer_class = TenantTokenObtainPairSerializer
 
 class Libros(generics.ListCreateAPIView):
     """
